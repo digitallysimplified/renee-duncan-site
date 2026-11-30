@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Thai Quiz">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Thai Quiz</title>
+<style>
+/* VOICE: calm, personal study companion
+   IDEA: a stack of flashcards in a notebook, grouped into units
+   PICTURE: the question card itself, large, at the top
+   COLOUR and TYPE: white ground, black ink, one pink accent; green, yellow, red for marking only
+   LAYOUT: one centred column, max 560px, stacks naturally on a phone */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--soft:#666;--line:#e4e4e4;--pink:#e5197a;
+--green:#138a43;--yellow:#b98500;--red:#d12b2b;}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Thai",Tahoma,sans-serif;
+padding:calc(env(safe-area-inset-top) + 16px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 32px) max(16px,env(safe-area-inset-left))}
+main{max-width:560px;margin:0 auto}
+.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}}
+h1{font-size:32px;line-height:1.1;margin:8px 0 4px;font-weight:700}
+h1 span{border-bottom:3px solid var(--pink)}
+h2{font-size:20px;margin:28px 0 10px}
+.sub{color:var(--soft);margin:0 0 16px}
+.card{border:1.5px solid var(--line);border-radius:16px;padding:20px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.stat{border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px}
+.stat small{color:var(--soft)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--pink);transition:width .4s ease}
+.unit{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.unit.now{border-color:var(--pink)}
+.unit.locked{color:var(--soft)}
+.unit .uh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.unit .tier{font-size:13px;color:var(--soft)}
+.unit .ut{font-weight:600}
+.unit .ub{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.unit .ub .bar{flex:1;margin:0}
+.unit button{min-height:40px;padding:6px 14px;font-size:15px}
+button,.btn{font:inherit;font-size:16px;min-height:48px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--ink);
+background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.primary{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+button.wide{width:100%}
+button.ghost{border-color:var(--line)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1 1 140px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top small{color:var(--soft)}
+.q{font-size:clamp(28px,8vw,40px);line-height:1.15;font-weight:700;margin:6px 0 4px;text-wrap:balance}
+.hint{color:var(--soft);font-size:14px}
+.newbox{border:2px solid var(--pink);border-radius:12px;padding:12px 14px;margin:14px 0 0}
+.newbox .lab{font-size:13px;font-weight:600;color:var(--pink)}
+input[type=text],textarea{width:100%;font:inherit;font-size:20px;padding:14px;border:1.5px solid var(--ink);border-radius:12px;margin:16px 0 12px;background:#fff;color:var(--ink)}
+textarea{font-size:14px;min-height:90px}
+.fb{border-radius:12px;padding:14px 16px;margin:4px 0 14px;border:2px solid}
+.fb h3{margin:0 0 6px;font-size:18px}
+.fb.green{border-color:var(--green)}.fb.green h3{color:var(--green)}
+.fb.yellow{border-color:var(--yellow)}.fb.yellow h3{color:var(--yellow)}
+.fb.red{border-color:var(--red)}.fb.red h3{color:var(--red)}
+.fb.pink{border-color:var(--pink)}.fb.pink h3{color:var(--pink)}
+.ans{font-size:22px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.th{font-weight:400}
+.why{font-size:15px;line-height:1.5;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+.why b{color:var(--pink)}
+.speak{min-height:44px;min-width:44px;padding:0;border-radius:50%;border-color:var(--line)}
+.speak svg{width:22px;height:22px}
+.typed{color:var(--soft);font-size:15px;margin:0 0 6px}
+.badge{display:inline-block;font-size:13px;border:1.5px solid var(--pink);color:var(--pink);border-radius:20px;padding:1px 10px;margin-top:8px}
+.rev{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.rev:first-child{border-top:0}
+.rev .en{font-size:14px;color:var(--soft)}
+.rev .r{font-size:18px;font-weight:600}
+.rev .why{margin-top:6px;padding-top:6px;font-size:14px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.dot.red{background:var(--red)}.dot.yellow{background:var(--yellow)}.dot.green{background:var(--green)}
+.score{font-size:48px;font-weight:700;line-height:1;margin:8px 0}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.toggle input{width:22px;height:22px;accent-color:var(--pink)}
+.note{font-size:14px;color:var(--soft)}
+.saved{font-size:13px;color:var(--soft);text-align:center;margin:10px 0 0}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#fff;border:1.5px solid var(--ink);
+border-radius:12px;padding:10px 16px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+/* ===== UNITS AND WORDS =====
+   Each unit: {title, tier, items:[[English, romanised answer, Thai script, [other accepted spellings], word-order note]]}
+   tier = how many words per answer (1, 2, 3 or 4 for "4 or more").
+   You can add your own lines to any unit. Keep the romanised answer the same once you've started
+   learning a word, because that's how your progress is remembered. */
+const UNITS = [
+{title:'First words', tier:1, items:[
+['Beautiful','suay','สวย',['suai','sooay']],
+['Go / leave','bpai','ไป',['pai']],
+['Hungry','hiu','หิว',['hiw','hew']],
+['Cute','narak','น่ารัก',['na rak','naa rak']],
+['Want (to)','yaak','อยาก',['yak','yahk']],
+['Tears','namta','น้ำตา',['nam ta','nam taa']],
+['Like (someone)','chop','ชอบ',['chob','chorp','chawp']],
+['Very / a lot','maak','มาก',['mak','mahk']],
+['With','kap','กับ',['gap','gab','kab']],
+['Tired','nueai','เหนื่อย',['nuay','neuay','nueay','nuai']],
+['Do / make','tham','ทำ',['tam']],
+['Eat','gin','กิน',['kin']],
+['Drink','duem','ดื่ม',['deum','dum']],
+['Sleep','non','นอน',['norn']]]},
+{title:'More first words', tier:1, items:[
+['Sick','puay','ป่วย',['bpuay','puai']],
+['Good','dii','ดี',['di','dee']],
+['Delicious','aroi','อร่อย',['aroy','a roi']],
+['Love','rak','รัก',['ruk']],
+['Fun','sanuk','สนุก',['sa nuk']],
+['Sleepy','nguang','ง่วง',['ngaung']],
+['Come','maa','มา',['ma']],
+['Hot','ron','ร้อน',['rorn']],
+['Cold (weather)','nao','หนาว',['now','naow']],
+['I / me','chan','ฉัน',['chun']],
+['You','khun','คุณ',['kun','koon']],
+['Friend','phuean','เพื่อน',['puean','peuan','puen']],
+['Water','nam','น้ำ',['naam']],
+['Rice / food','khao','ข้าว',['kao','kaao']]]},
+{title:'First pairs', tier:2, items:[
+['Miss (someone)','khit thueng','คิดถึง',['kit tueng','kit teung','kid tueng']],
+['Calm down / be patient','jai yen','ใจเย็น',['chai yen']],
+['Understand','khao jai','เข้าใจ',['kao jai','kow jai']],
+['Yesterday','muea wan','เมื่อวาน',['meua wan','mua wan']],
+['Again / one more time','ik khrang','อีกครั้ง',['eek krang','ikkhrang']],
+["What's wrong?",'pen arai','เป็นอะไร',['bpen arai']],
+['Worried about (someone)','pen huang','เป็นห่วง',['bpen huang']],
+['Really?','jing roe','จริงเหรอ',['jing ler','jing rer','jing lor','jing ror','jing loe']],
+['Thank you','khop khun','ขอบคุณ',['kop kun','khob khun','kob kun']],
+['Sorry','kho thot','ขอโทษ',['kor tot','kho tot','khor thot']],
+['Hungry (for food)','hiu khao','หิวข้าว',['hiu kao']],
+['Today','wan nii','วันนี้',['wan nee','wan ni']],
+['Tomorrow','phrung nii','พรุ่งนี้',['prung nee','proong nee']]]},
+{title:'First sentences', tier:3, items:[
+['I am hungry','chan hiu khao','ฉันหิวข้าว',['chan hiu kao'],'chan (I) + hiu (hungry) + khao (rice / food). Thai has no word for "am", so the feeling comes straight after "I".'],
+["Let's eat",'gin khao gan','กินข้าวกัน',['kin khao kan','gin kao gan'],'gin (eat) + khao (rice) + gan (together). gan at the end turns it into "let\'s... together".'],
+['Have you eaten yet?','gin khao yang','กินข้าวยัง',['kin khao yang','gin kao yang'],'gin khao (eat) + yang (yet). yang at the end turns it into "...yet?". "You" is dropped because it\'s obvious who you mean.'],
+['Have you drunk water yet?','gin nam yang','กินน้ำยัง',['kin nam yang'],'gin (eat / drink) + nam (water) + yang (yet). Thais often use gin for drinking too. yang at the end asks "...yet?".'],
+['I am good','chan sabai dii','ฉันสบายดี',['chan sabai dee'],'chan (I) + sabai (comfortable) + dii (good). No "am" needed: how you feel follows "I" directly.'],
+['How are you?','sabai dii mai','สบายดีไหม',['sabai dee mai'],'sabai dii (well) + mai (question word). mai at the end turns any statement into a yes / no question.'],
+["Don't understand",'mai khao jai','ไม่เข้าใจ',['mai kao jai'],'mai (not) + khao jai (understand). mai always goes straight before the word it makes negative.'],
+['Never mind / no problem','mai pen rai','ไม่เป็นไร',['mai bpen rai'],'mai (not) + pen (be) + rai (anything). Literally "it isn\'t anything", used for "no worries".'],
+['Thank you very much','khop khun maak','ขอบคุณมาก',['kop kun mak','khob khun mak'],'khop khun (thank you) + maak (very). maak goes after the word it makes stronger.']]},
+{title:'People', tier:1, items:[
+['I / me (male speaker)','phom','ผม',['pom']],
+['We / us','rao','เรา',['row']],
+['You (in songs, or to a partner)','thoe','เธอ',['ter','tur','thur','toe']],
+['He / she / they','khao','เขา',['kao']],
+['Person / people','khon','คน',['kon']],
+['Younger one (friend, sibling, "babe")','nong','น้อง',['norng']],
+['Older one (friend, sibling)','phii','พี่',['pee','phee','pi']],
+['Mother','mae','แม่',['mair']],
+['Father','pho','พ่อ',['por','phor']],
+['Who','khrai','ใคร',['krai']],
+['It','man','มัน',['mun']],
+['I / me (cute, young)','nuu','หนู',['noo','nu']],
+['Boyfriend / girlfriend','faen','แฟน',['fan','fen']],
+['Myself / oneself','eng','เอง',['ayng']]]},
+{title:'Questions and little words', tier:1, items:[
+['What','arai','อะไร',['a rai']],
+['Where / which','nai','ไหน',[]],
+['How? (casual)','ngai','ไง',['ngi']],
+['Why','thammai','ทำไม',['tham mai','tummai']],
+['Not / no','mai','ไม่',[]],
+["Yes / that's right",'chai','ใช่',[]],
+['Still / yet / not yet','yang','ยัง',[]],
+['Then / also / so','ko','ก็',['gor','kor','gaw']],
+['But','tae','แต่',['dtae','tair']],
+['And','lae','และ',['lair']],
+['Because','phro','เพราะ',['pror','phror','proh']],
+['If','tha','ถ้า',['taa','thaa']],
+['That (as in "I think that...")','wa','ว่า',['wah','waa']],
+['Than / more than','kwa','กว่า',['gwa','kwaa']],
+['Too / also / please','duai','ด้วย',['duay','duey']],
+['At all / really','loei','เลย',['loey','loy']],
+['Already','laeo','แล้ว',['laew','leaw']],
+['Softening word (like "okay?")','na','นะ',['nah']],
+['Polite ending (male speaker)','khrap','ครับ',['krap','khrab','krub']],
+['Polite ending (female speaker)','kha','ค่ะ',['ka','kah']]]},
+{title:'More pairs', tier:2, items:[
+['Good night','ratri sawat','ราตรีสวัสดิ์',['ra tree sa wat','ratree sawat']],
+['See you','jer gan','เจอกัน',['joe kan','jer kan','joe gan','choekan']],
+['You can do it! / Fight!','suu suu','สู้ๆ',['su su','soo soo']],
+['Love you','rak na','รักนะ',['ruk na']],
+['Very cute','narak maak','น่ารักมาก',['narak mak']],
+['Very beautiful','suay maak','สวยมาก',['suay mak']],
+['Very delicious','aroi maak','อร่อยมาก',['aroi mak','aroy mak']],
+['Are you hungry?','hiu mai','หิวไหม',['hiw mai']],
+['Are you tired?','nueai mai','เหนื่อยไหม',['nuay mai']],
+['Are you sick?','puay mai','ป่วยไหม',['bpuay mai']],
+['Go to sleep','pai non','ไปนอน',['bpai non']],
+["I'm tired",'chan nueai','ฉันเหนื่อย',['chan nuay']],
+['You are cute','khun narak','คุณน่ารัก',['kun narak']],
+['Sweet dreams','fan dii','ฝันดี',['fun dee','fan dee']]]},
+{title:'More sentences', tier:3, items:[
+['Miss you','khit thueng na','คิดถึงนะ',['kit tueng na'],'khit thueng (miss) + na (softener). na at the end makes it warmer and gentler.'],
+['You are very cute','khun narak maak','คุณน่ารักมาก',['kun narak mak'],'khun (you) + narak (cute) + maak (very). There\'s no "are" in Thai, and maak comes last.'],
+['Where are you?','yuu thii nai','อยู่ที่ไหน',['yoo tee nai','yu ti nai'],'yuu (be at) + thii (place) + nai (where). Question words go at the end, where the answer would be.'],
+['I love you','chan rak khun','ฉันรักคุณ',['chan rak kun'],'chan (I) + rak (love) + khun (you). Same order as English.'],
+['What are you doing?','tham arai yuu','ทำอะไรอยู่',['tam arai yoo'],'tham (do) + arai (what) + yuu (right now). yuu at the end means it\'s happening now.'],
+["I'm very tired",'chan nueai maak','ฉันเหนื่อยมาก',['chan nuay mak'],'chan (I) + nueai (tired) + maak (very). The feeling comes straight after "I", and maak at the end.'],
+['I want to go','chan yaak pai','ฉันอยากไป',['chan yak bpai'],'chan (I) + yaak (want to) + pai (go). yaak goes before the action you want to do.'],
+["I'm happy / glad",'chan dii jai','ฉันดีใจ',['chan dee jai'],'chan (I) + dii jai (glad). No "am" needed.'],
+['I believe you','chan chuea khun','ฉันเชื่อคุณ',['chan chua kun'],'chan (I) + chuea (believe) + khun (you). Same order as English.'],
+["I'm really scared",'chan klua maak','ฉันกลัวมาก',['chan glua mak'],'chan (I) + klua (scared) + maak (very). The feeling comes straight after "I", and maak at the end.']]},
+{title:'Longer sentences', tier:4, items:[
+['I miss you','chan khit thueng khun','ฉันคิดถึงคุณ',['chan kit tueng kun'],'chan (I) + khit thueng (miss) + khun (you). Same order as English.'],
+['Are you unwell?','mai sabai rue plao','ไม่สบายหรือเปล่า',['mai sabai reu plao','mai sabai rue bplao'],'mai sabai (unwell) + rue plao (or not?). Ending with rue plao is a softer way to ask a yes / no question.'],
+['Did you sleep well?','non lap dii mai','นอนหลับดีไหม',['norn lap dee mai'],'non lap (sleep) + dii (well) + mai (question word). "Well" comes after the action, then mai makes it a question.'],
+["Don't worry",'mai tong pen huang','ไม่ต้องเป็นห่วง',['mai dtong bpen huang'],'mai (not) + tong (must) + pen huang (worry). Literally "you don\'t have to worry". mai goes before tong.'],
+['Take care of yourself','duu lae tua eng','ดูแลตัวเอง',['doo lae tua eng'],'duu lae (look after) + tua eng (yourself). Literally "look after your own body".'],
+['See you again','laeo jer gan mai','แล้วเจอกันใหม่',['laew jer gan mai'],'laeo (then) + jer gan (meet each other) + mai (again). This mai means "new / again" and goes at the end.'],
+['I love you very much','chan rak khun maak','ฉันรักคุณมาก',['chan rak kun mak'],'chan rak khun (I love you) + maak (very much). maak goes at the very end.'],
+['I miss you very much','chan khit thueng khun maak','ฉันคิดถึงคุณมาก',['chan kit tueng kun mak'],'chan khit thueng khun (I miss you) + maak (very much). maak comes last.']]},
+{title:'Action words', tier:1, items:[
+['Tell / say','bok','บอก',['bork','bawk']],
+['Find / look for','haa','หา',['ha']],
+['See','hen','เห็น',[]],
+['Look / gaze at','mong','มอง',['morng']],
+['Know','ruu','รู้',['roo','ru']],
+['Think','khit','คิด',['kit','kid']],
+['Remember','jam','จำ',['cham','jum']],
+['Forget','luem','ลืม',['leum','lum']],
+['Wait','ro','รอ',['ror','raw']],
+['Return / go back','klap','กลับ',['glap','glub']],
+['Speak / talk','phuut','พูด',['poot','phut','pood']],
+['Listen','fang','ฟัง',[]],
+['Play','len','เล่น',[]],
+['Keep / collect','kep','เก็บ',['gep']],
+['Let go / release','ploi','ปล่อย',['ploy','bploi']],
+['Leave behind','thing','ทิ้ง',['ting']],
+['Meet','jer','เจอ',['choe','jur','joe','cher']],
+['Hug','kot','กอด',['god','gord','kod']],
+['Kiss','juup','จูบ',['joop','jup','chup']],
+['Believe','chuea','เชื่อ',['chua','cheua']]]},
+{title:'Feelings', tier:1, items:[
+['Heart / mind','jai','ใจ',['chai']],
+['Hurt / painful','jep','เจ็บ',['chep']],
+['Ache / sore','puat','ปวด',['bpuat','puad']],
+['Sad','sao','เศร้า',['sow']],
+['Lonely','ngao','เหงา',['ngow']],
+['Shy / embarrassed','ai','อาย',['aai','eye']],
+['Jealous','hueng','หึง',['heung','hung']],
+['Scared / afraid','klua','กลัว',['glua']],
+['Comfortable / well','sabai','สบาย',['sa bai']],
+['Cool / calm','yen','เย็น',[]],
+['Drunk','mao','เมา',['mow']],
+['Sulky','ngon','งอน',['ngorn']],
+['Brave / dare','klaa','กล้า',['gla','glaa','kla']],
+['Give in / accept','yom','ยอม',['yorm']]]},
+{title:'Heart and feelings pairs', tier:2, items:[
+['Heart','hua jai','หัวใจ',['huajai']],
+['Cry','rong hai','ร้องไห้',['ronghai']],
+['Breathe','hai jai','หายใจ',['haijai']],
+['Heartbroken','ok hak','อกหัก',['ohk hak']],
+['Pain / heartache','jep puat','เจ็บปวด',['cheppuat','jep bpuat']],
+['Sad / sorry (a feeling)','sia jai','เสียใจ',['sia chai']],
+['Glad / happy','dii jai','ดีใจ',['dee jai']],
+['Excited','tuen ten','ตื่นเต้น',['teun ten','dtuen dten']],
+['Close your eyes','lap ta','หลับตา',['lapta']],
+["Look into each other's eyes",'sop ta','สบตา',['sopta']],
+['Secret','khwam lap','ความลับ',['kwam lap']],
+['Meaning','khwam mai','ความหมาย',['kwam mai','khwammai']],
+['Remember forever','jot jam','จดจำ',['chotcham','jod jam']],
+['Last / final','sut thai','สุดท้าย',['sutthai','sood tai']],
+['Fate / destiny','chok chata','โชคชะตา',['chokchata']]]},
+{title:'Livestream talk', tier:3, items:[
+['Hello everyone','sawatdii thuk khon','สวัสดีทุกคน',['sawasdee thuk khon','sawatdee tuk kon'],'sawatdii (hello) + thuk (every) + khon (person). thuk ("every") comes before the noun, unlike most describing words.'],
+['Thank you (male speaker)','khop khun khrap','ขอบคุณครับ',['kop kun krap'],'khop khun (thank you) + khrap (polite ending). Men end polite sentences with khrap, women with kha.'],
+['Thank you (female speaker)','khop khun kha','ขอบคุณค่ะ',['kop kun ka'],'khop khun (thank you) + kha (polite ending for women). It always goes at the very end.'],
+['Where are you from?','maa jaak nai','มาจากไหน',['ma chak nai','maa chak nai','ma jak nai'],'maa (come) + jaak (from) + nai (where). Literally "come from where?". Question words go at the end, not the start.'],
+['Who is he / she?','khao pen khrai','เขาเป็นใคร',['kao pen krai','khao bpen khrai'],'khao (he / she) + pen (is) + khrai (who). Same order as the answer "he is [name]", with khrai where the name would go.'],
+['Your eyes are so sweet','taa waan maak','ตาหวานมาก',['ta wan mak','taa waan mak'],'taa (eyes) + waan (sweet) + maak (very). Describing words come after the noun, and maak after the describing word.'],
+['Love everyone','rak thuk khon','รักทุกคน',['rak tuk kon'],'rak (love) + thuk khon (everyone). "I" is dropped because it\'s obvious who is speaking.'],
+['What are you eating?','gin arai yuu','กินอะไรอยู่',['kin arai yu'],'gin (eat) + arai (what) + yuu (right now). arai sits where the food would go, and yuu at the end means it\'s happening now.'],
+['Understood / got it','khao jai laeo','เข้าใจแล้ว',['kao jai laew'],'khao jai (understand) + laeo (already). laeo after a verb means it has happened.'],
+["Don't cry",'ya rong hai','อย่าร้องไห้',['ya ronghai','yaa rong hai'],'ya (don\'t) + rong hai (cry). ya goes right before the action you\'re telling someone not to do.'],
+["I don't know",'chan mai ruu','ฉันไม่รู้',['chan mai roo'],'chan (I) + mai (not) + ruu (know). mai goes directly before the word it makes negative.'],
+['I like you','chan chop khun','ฉันชอบคุณ',['chan chob kun'],'chan (I) + chop (like) + khun (you). Same order as English: who, does what, to whom.']]},
+{title:'Time words', tier:1, items:[
+['Day','wan','วัน',['waan']],
+['Night','khuen','คืน',['kuen','keun']],
+['Morning','chao','เช้า',['chow']],
+['Time','wela','เวลา',['way la','we la']],
+['Minute','nathii','นาที',['nathi','na tee']],
+['Time / occasion ("one more time")','khrang','ครั้ง',['krang']],
+['A long time','naan','นาน',['nan']],
+['Before / first','kon','ก่อน',['gon','korn','gorn']],
+['Again / more','iik','อีก',['ik','eek']],
+['Every','thuk','ทุก',['tuk','took']],
+['Always','samoe','เสมอ',['sa moe','samer','samur']],
+['Start / begin','roem','เริ่ม',['rerm','reum']],
+['When (as in "when I...")','muea','เมื่อ',['mua','meua']],
+['Late (in the morning)','saai','สาย',['sai']]]},
+{title:'Things, body and places', tier:1, items:[
+['World','lok','โลก',['lohk']],
+['Sky','fa','ฟ้า',['faa']],
+['Eye','taa','ตา',['ta']],
+['Hand','mue','มือ',['meu','mur']],
+['Head','hua','หัว',[]],
+['Ear','huu','หู',['hu','hoo']],
+['Face','naa','หน้า',['na']],
+['Mouth','pak','ปาก',['bpak','paak']],
+['Picture / photo','phap','ภาพ',['pap','phaap']],
+['Word','kham','คำ',['kam','kum']],
+['Way / path','thang','ทาง',['tang']],
+['Home / house','baan','บ้าน',['ban']],
+['Room','hong','ห้อง',['horng']],
+['Star','dao','ดาว',['dow']],
+['Moon / month','duean','เดือน',['deuan','duan']],
+['Rain','fon','ฝน',[]]]},
+{title:'Describing words', tier:1, items:[
+['Far','klai','ไกล',['glai']],
+['Apart / distant','haang','ห่าง',['hang']],
+['Empty','plao','เปล่า',['bplao','plow']],
+['Free / not busy','waang','ว่าง',['wang']],
+['Full','tem','เต็ม',['dtem']],
+['Only one / single','diao','เดียว',['deow','dieow']],
+['Same as before / original','doem','เดิม',['derm']],
+['Other / another','uen','อื่น',['eun','un']],
+['All gone / used up','mot','หมด',['mod','mohd']],
+['A little','nit','นิด',['nid']],
+['A bit / please','noi','หน่อย',['noy']],
+['New','mai','ใหม่',[]],
+['Handsome','lo','หล่อ',['lor','law']],
+['Sweet','waan','หวาน',['wan']],
+['Big','yai','ใหญ่',[]],
+['Small','lek','เล็ก',[]]]},
+{title:'Numbers 1 to 10', tier:1, items:[
+['One','nueng','หนึ่ง',['neung','nung']],
+['Two','song','สอง',['sorng']],
+['Three','saam','สาม',['sam']],
+['Four','sii','สี่',['see','si']],
+['Five','haa','ห้า',['ha']],
+['Six','hok','หก',[]],
+['Seven','jet','เจ็ด',['chet']],
+['Eight','paet','แปด',['pat','bpaet']],
+['Nine','kao','เก้า',['gao','gow']],
+['Ten','sip','สิบ',['sib']]]},
+{title:'Everyday pairs', tier:2, items:[
+["I don't know",'mai ruu','ไม่รู้',['mai roo']],
+["Don't forget",'ya luem','อย่าลืม',['yaa luem','ya leum']],
+['Wait a moment','ro kon','รอก่อน',['ror gon','ror korn']],
+['Come here','maa nii','มานี่',['ma nee','ma nii']],
+['Look at this','duu nii','ดูนี่',['doo nee','du ni']],
+['Go home','klap baan','กลับบ้าน',['glap ban','klap ban']],
+['Sleepy already','nguang laeo','ง่วงแล้ว',['nguang laew']],
+['Very handsome','lo maak','หล่อมาก',['lor mak']],
+['Me too','chan duai','ฉันด้วย',['chan duay']],
+['Following who?','taam khrai','ตามใคร',['tam krai','dtam khrai']],
+["Don't be shy",'ya ai','อย่าอาย',['yaa aai']],
+['How much?','thao rai','เท่าไร',['tao rai','thaorai']],
+['When?','muea rai','เมื่อไร',['mua rai','muearai']],
+['Hold hands','jap mue','จับมือ',['chap mue','jap meu']],
+['Every day','thuk wan','ทุกวัน',['tuk wan']],
+['Everyone','thuk khon','ทุกคน',['tuk kon']],
+['Tonight','khuen nii','คืนนี้',['kuen nee']],
+['Same place (as before)','thii doem','ที่เดิม',['tee derm']],
+['Go out (for fun)','pai thiao','ไปเที่ยว',['bpai tiao','pai tiew']]]},
+{title:'Everyday sentences', tier:3, items:[
+['I forgot already','luem pai laeo','ลืมไปแล้ว',['leum pai laew'],'luem (forget) + pai (away) + laeo (already). pai after a verb shows it has gone, and laeo at the end means it already happened.'],
+["Don't forget me",'ya luem chan','อย่าลืมฉัน',['ya leum chan'],'ya (don\'t) + luem (forget) + chan (me). ya goes first, then the action, then the person.'],
+['Wait for me','ro chan duai','รอฉันด้วย',['ror chan duay'],'ro (wait) + chan (me) + duai (please). duai at the end makes a request softer.'],
+['Hold my hand','jap mue chan','จับมือฉัน',['chap mue chan'],'jap (hold) + mue (hand) + chan (me). The owner comes after the thing: "hand me" means "my hand".'],
+['Every single day','thuk thuk wan','ทุกๆวัน',['tuk tuk wan'],'thuk thuk (every every) + wan (day). Doubling thuk adds emphasis: "every single".'],
+['Not lonely at all','mai ngao loei','ไม่เหงาเลย',['mai ngow loey'],'mai (not) + ngao (lonely) + loei (at all). loei at the end makes it "not at all".'],
+['I want to meet you','yaak jer khun','อยากเจอคุณ',['yak jer kun'],'yaak (want to) + jer (meet) + khun (you). "I" is dropped because it\'s obvious.'],
+['Where are you going?','khun pai nai','คุณไปไหน',['kun pai nai'],'khun (you) + pai (go) + nai (where). The question word goes at the end.'],
+["I'm heading off first",'pai kon na','ไปก่อนนะ',['bpai gon na'],'pai (go) + kon (first) + na (softener). The usual friendly way to say "I\'m off".']]},
+{title:'Livestream and longer sentences', tier:4, items:[
+["I'm going to sleep",'chan ja pai non','ฉันจะไปนอน',['chan cha pai non'],'chan (I) + ja (will) + pai (go) + non (sleep). ja comes right before the action to show the future.'],
+['See you tomorrow','jer gan phrung nii','เจอกันพรุ่งนี้',['jer kan prung nee'],'jer gan (meet each other) + phrung nii (tomorrow). Time words usually go at the start or the very end.'],
+['Thanks everyone','khop khun thuk khon','ขอบคุณทุกคน',['kop kun tuk kon'],'khop khun (thank you) + thuk khon (everyone). Who you\'re thanking comes after khop khun.'],
+['Miss everyone','khit thueng thuk khon','คิดถึงทุกคน',['kit tueng tuk kon'],'khit thueng (miss) + thuk khon (everyone). "I" is dropped because it\'s obvious.'],
+['Thanks for the gift','khop khun samrap khong khwan','ขอบคุณสำหรับของขวัญ',['kop kun samrap kong kwan'],'khop khun (thank you) + samrap (for) + khong khwan (gift). Same order as English.'],
+['Can you speak English?','phuut angkrit dai mai','พูดอังกฤษได้ไหม',['poot angkrit dai mai'],'phuut (speak) + angkrit (English) + dai (can) + mai (question word). "Can" goes after the action, then mai at the end.'],
+['Please speak slowly','phuut cha cha noi','พูดช้าๆหน่อย',['poot cha cha noi'],'phuut (speak) + cha cha (slowly) + noi (please). Doubling cha softens it, and noi at the end makes it polite.'],
+['Very handsome today','wan nii lo maak','วันนี้หล่อมาก',['wan nee lor mak'],'wan nii (today) + lo (handsome) + maak (very). Time words often go first.'],
+["I'm going home",'chan ja klap baan','ฉันจะกลับบ้าน',['chan cha klap ban'],'chan (I) + ja (will) + klap (return) + baan (home). ja shows it\'s about to happen.'],
+["Don't forget to eat",'ya luem gin khao','อย่าลืมกินข้าว',['ya leum kin kao'],'ya luem (don\'t forget) + gin khao (eat). The thing not to forget goes straight after luem.'],
+['I will never forget you','chan ja mai luem khun','ฉันจะไม่ลืมคุณ',['chan cha mai leum kun'],'chan (I) + ja (will) + mai (not) + luem (forget) + khun (you). ja comes before mai: "will not forget".'],
+['I want to meet you again','yaak jer khun iik','อยากเจอคุณอีก',['yak jer kun eek'],'yaak (want) + jer (meet) + khun (you) + iik (again). iik goes at the end.'],
+['I love you the most','chan rak khun thii sut','ฉันรักคุณที่สุด',['chan rak kun tee sut'],'chan rak khun (I love you) + thii sut (the most). thii sut goes after what it describes.']]}
+];
+
+/* ===== SETTINGS ===== */
+const QUIZ_SIZE = 10;        // questions in a normal quiz
+const TO_LEARN = 2;          // right this many times in a row = learned
+const UNLOCK_AT = 0.8;       // learn 80% of a unit to open the next one
+const HINT_COUNTS = false;   // does the first (hinted) answer count toward learning?
+const BIG_REVIEW = 40;       // most questions in an "all units" review
+const KEY = 'thaiQuiz.v1';
+
+/* ===== SET UP ===== */
+const ITEMS = [], BY_ID = {}, seenIds = {};
+UNITS.forEach((u, ui) => {
+  u.ids = [];
+  u.items.forEach(([en, rom, th, alts, note]) => {
+    let id = rom; seenIds[rom] = (seenIds[rom] || 0) + 1; if(seenIds[rom] > 1) id = rom + '~' + seenIds[rom];
+    const it = {id, en, rom, th, alts: alts || [], note: note || '', unit: ui, words: rom.trim().split(/\s+/).length};
+    ITEMS.push(it); BY_ID[id] = it; u.ids.push(id);
+  });
+});
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const tierName = t => t === 1 ? 'Single words' : t === 4 ? '4+ word sentences' : t + '-word phrases';
+
+/* ===== SAVING (two copies on the phone, so nothing gets lost) ===== */
+const fresh = () => ({items:{}, retry:[], quizzes:0, autoSpeak:true, rate:0.8, current:null, savedAt:0});
+let state = loadLocal();
+function loadLocal(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.items) return Object.assign(fresh(), s); }catch(e){} return fresh(); }
+let dbP = null;
+function db(){
+  if(!dbP) dbP = new Promise((res, rej) => {
+    try{ const r = indexedDB.open('thaiQuiz', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }catch(e){ rej(e); }
+  });
+  return dbP;
+}
+function dbSet(v){ return db().then(d => new Promise(res => { try{ const t = d.transaction('kv','readwrite'); t.objectStore('kv').put(v,'state'); t.oncomplete = res; t.onerror = res; }catch(e){ res(); } })).catch(()=>{}); }
+function dbGet(){ return db().then(d => new Promise(res => { try{ const g = d.transaction('kv').objectStore('kv').get('state'); g.onsuccess = () => res(g.result); g.onerror = () => res(null); }catch(e){ res(null); } })).catch(()=>null); }
+function save(){
+  state.savedAt = Date.now();
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  dbSet(JSON.parse(JSON.stringify(state)));
+}
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') save(); });
+window.addEventListener('pagehide', save);
+
+const rec = id => state.items[id];
+const ensure = id => state.items[id] || (state.items[id] = {streak:0, learned:false, seen:0, wrong:0});
+const isLearned = id => !!(rec(id) && rec(id).learned);
+
+function unitStats(ui){
+  const ids = UNITS[ui].ids;
+  return {total: ids.length, learned: ids.filter(isLearned).length, started: ids.filter(id => rec(id)).length};
+}
+function unlockedCount(){
+  let n = 1;
+  while(n < UNITS.length){ const s = unitStats(n-1); if(s.learned / s.total >= UNLOCK_AT) n++; else break; }
+  return n;
+}
+const unitDone = ui => { const s = unitStats(ui); return s.learned === s.total; };
+
+/* ===== BUILDING QUIZZES ===== */
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function buildLearnQuiz(){
+  const pick = [];
+  const add = id => { if(BY_ID[id] && !pick.includes(id) && pick.length < QUIZ_SIZE) pick.push(id); };
+  state.retry.forEach(add);                                                     // 1. last quiz's mistakes
+  ITEMS.filter(i => rec(i.id) && !rec(i.id).learned)                            // 2. still learning
+       .sort((a,b) => rec(b.id).streak - rec(a.id).streak).forEach(i => add(i.id));
+  const open = unlockedCount();                                                 // 3. new ones, in unit order
+  ITEMS.filter(i => i.unit < open && !rec(i.id)).forEach(i => add(i.id));
+  shuffle(ITEMS.filter(i => isLearned(i.id))).forEach(i => add(i.id));          // 4. top up with review
+  return shuffle(pick);
+}
+function buildReview(ui){ // ui = unit index, or 'all'
+  const pool = ITEMS.filter(i => rec(i.id) && (ui === 'all' ? true : i.unit === ui));
+  if(ui !== 'all' || pool.length <= BIG_REVIEW) return shuffle(pool.map(i => i.id));
+  const weak = pool.slice().sort((a,b) => (rec(b.id).wrong - rec(a.id).wrong) || (rec(a.id).streak - rec(b.id).streak)).slice(0, BIG_REVIEW/2);
+  const rest = shuffle(pool.filter(i => !weak.includes(i))).slice(0, BIG_REVIEW - weak.length);
+  return shuffle([...weak, ...rest].map(i => i.id));
+}
+
+/* ===== MARKING ===== */
+const clean = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]/g,'');
+// Different romanisation systems spell the same sound differently. These all count as correct (green).
+function canon(s){
+  s = clean(s);
+  [[/ph/g,'p'],[/th/g,'t'],[/kh/g,'k'],[/bp/g,'p'],[/dt/g,'t'],[/(^|[^n])g/g,'$1k'],[/j/g,'ch'],
+   [/aw/g,'o'],[/or(?![aeiou])/g,'o'],[/ow/g,'ao'],[/eu/g,'ue'],[/(er|ur)(?![aeiou])/g,'oe'],
+   [/ee/g,'i'],[/oo/g,'u'],[/ay/g,'ai'],[/oy/g,'oi'],[/y$/,'i'],[/([aeiou])h/g,'$1'],[/([aeiou])\1+/g,'$1']]
+   .forEach(([a,b]) => s = s.replace(a,b));
+  return s;
+}
+const loose = s => canon(s).replace(/r/g,'l');
+function lev(a,b){
+  const d = Array.from({length:a.length+1}, (_,i) => [i]);
+  for(let j=1;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++)
+    d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length];
+}
+function grade(input, item){
+  if(!clean(input)) return 'red';
+  const answers = [item.rom, ...item.alts];
+  const c = canon(input);
+  if(answers.some(a => canon(a) === c)) return 'green';
+  const L = loose(input);
+  const close = answers.some(a => { const la = loose(a); const allow = la.length <= 4 ? 0 : Math.max(1, Math.floor(la.length/5)); return lev(la, L) <= allow; });
+  return close ? 'yellow' : 'red';
+}
+
+/* ===== SPEECH ===== */
+let thVoice = null;
+const canSpeak = 'speechSynthesis' in window;
+function findVoice(){ if(!canSpeak) return; const v = speechSynthesis.getVoices(); thVoice = v.find(x => /^th/i.test(x.lang)) || null; }
+if(canSpeak){ findVoice(); speechSynthesis.onvoiceschanged = findVoice; }
+function speak(text){
+  if(!canSpeak){ toast('Read-aloud is not supported in this browser'); return; }
+  try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'th-TH'; if(thVoice) u.voice = thVoice; u.rate = state.rate || 0.8; speechSynthesis.speak(u);
+  }catch(e){ toast('Could not play the voice'); }
+}
+let toastT;
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 2600); }
+const why = it => it.words >= 3 && it.note ? `<p class="why"><b>Word order:</b> ${esc(it.note)}</p>` : '';
+
+/* ===== HOME ===== */
+let screen = 'home';
+function home(){
+  screen = 'home';
+  const learned = ITEMS.filter(i => isLearned(i.id)).length;
+  const learning = ITEMS.filter(i => rec(i.id) && !rec(i.id).learned).length;
+  const open = unlockedCount();
+  const anyStarted = ITEMS.some(i => rec(i.id));
+  const cur = state.current;
+  const startLabel = cur ? `Resume ${esc(cur.title)} · question ${cur.i+1} of ${cur.ids.length}` : (state.retry.length ? `Start quiz · ${state.retry.length} to retry` : 'Start quiz');
+  const units = UNITS.map((u, ui) => {
+    const s = unitStats(ui), on = ui < open, pct = Math.round(s.learned/s.total*100);
+    return `<div class="unit ${on ? (ui === open-1 ? 'now' : '') : 'locked'}">
+      <div class="uh"><span class="ut">Unit ${ui+1} · ${esc(u.title)}</span><span class="tier">${esc(tierName(u.tier))}</span></div>
+      <div class="ub"><div class="bar"><i style="width:${on?pct:0}%"></i></div>
+        <small>${on ? s.learned+' / '+s.total : 'Locked'}</small>
+        <button class="ghost" data-rev="${ui}" ${s.started ? '' : 'disabled'}>Review</button></div>
+    </div>`;
+  }).join('');
+  const savedTxt = state.savedAt ? 'Progress saved on this phone · ' + new Date(state.savedAt).toLocaleString([], {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}) : 'Progress saves automatically after every answer';
+  app.innerHTML = `<div class="fade">
+    <h1><span>Thai Quiz</span></h1>
+    <p class="sub">See the English, type the Thai in English letters.</p>
+    <div class="stats">
+      <div class="stat"><b>${learned}</b><small>Learned</small></div>
+      <div class="stat"><b>${learning}</b><small>Learning</small></div>
+      <div class="stat"><b>${state.quizzes}</b><small>Quizzes</small></div>
+    </div>
+    <button class="primary wide" id="start">${startLabel}</button>
+    ${cur ? '<button class="ghost wide" id="newq" style="margin-top:8px">Start a new quiz instead</button>' : ''}
+    <button class="ghost wide" id="revAll" style="margin-top:8px" ${anyStarted ? '' : 'disabled'}>Review all units so far</button>
+    <p class="saved">${esc(savedTxt)}</p>
+    <h2>Your units</h2>
+    ${units}
+    <p class="note">Get a word right ${TO_LEARN} times in a row to learn it. Learn ${Math.round(UNLOCK_AT*100)}% of a unit to open the next one. Tap Review any time for a refresher.</p>
+    <h2>Read aloud</h2>
+    <div class="card">
+      <label class="toggle"><span>Say the answer after each question</span><input type="checkbox" id="auto" ${state.autoSpeak?'checked':''}></label>
+      <label class="toggle"><span>Voice speed</span><input type="range" id="rate" min="0.5" max="1.2" step="0.1" value="${state.rate}" style="width:140px;accent-color:var(--pink)"></label>
+      <button class="ghost wide" id="test">${SPK} Test the Thai voice</button>
+      <p class="note" id="voiceNote" style="margin:10px 0 0"></p>
+    </div>
+    <h2>Backup</h2>
+    <div class="card">
+      <div class="row"><button class="ghost" id="saveB">Save backup file</button><button class="ghost" id="loadB">Restore from file</button></div>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="copyB">Copy backup code</button><button class="ghost" id="pasteB">Paste backup code</button></div>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+      <div id="pasteBox"></div>
+      <button class="ghost wide" id="reset" style="margin-top:8px;color:var(--red)">Reset all progress</button>
+    </div>
+  </div>`;
+  const note = document.getElementById('voiceNote');
+  const setNote = () => note.textContent = !canSpeak ? 'Read-aloud is not available in this browser.' :
+    thVoice ? 'Thai voice found: ' + thVoice.name : 'No Thai voice found yet. On Android, add Thai in Settings > Text-to-speech. On iPhone it is built in.';
+  setNote(); setTimeout(setNote, 800);
+  document.getElementById('start').onclick = () => cur ? question() : startLearn();
+  if(cur) document.getElementById('newq').onclick = () => { state.current = null; save(); startLearn(); };
+  document.getElementById('revAll').onclick = () => startReview('all');
+  app.querySelectorAll('[data-rev]').forEach(b => b.onclick = () => startReview(+b.dataset.rev));
+  document.getElementById('auto').onchange = e => { state.autoSpeak = e.target.checked; save(); };
+  document.getElementById('rate').onchange = e => { state.rate = +e.target.value; save(); };
+  document.getElementById('test').onclick = () => speak('สวัสดีค่ะ');
+  document.getElementById('saveB').onclick = saveBackup;
+  document.getElementById('loadB').onclick = () => document.getElementById('file').click();
+  document.getElementById('file').onchange = e => { const f = e.target.files[0]; if(!f) return; f.text().then(restore).catch(()=>toast('Could not read that file')); };
+  document.getElementById('copyB').onclick = () => {
+    const code = backupText();
+    if(navigator.clipboard) navigator.clipboard.writeText(code).then(()=>toast('Backup code copied. Paste it into Notes to keep it.')).catch(()=>showCode(code));
+    else showCode(code);
+  };
+  document.getElementById('pasteB').onclick = () => {
+    document.getElementById('pasteBox').innerHTML = `<textarea id="pasteT" placeholder="Paste your backup code here"></textarea><button class="primary wide" id="pasteGo">Restore</button>`;
+    document.getElementById('pasteGo').onclick = () => restore(document.getElementById('pasteT').value);
+  };
+  const r = document.getElementById('reset'); let armed = false;
+  r.onclick = () => { if(!armed){ armed = true; r.textContent = 'Tap again to erase everything'; setTimeout(()=>{armed=false; r.textContent='Reset all progress';},4000); return; }
+    const keep = {autoSpeak:state.autoSpeak, rate:state.rate}; state = Object.assign(fresh(), keep); save(); toast('Progress reset'); home(); };
+}
+function showCode(code){ document.getElementById('pasteBox').innerHTML = `<p class="note">Copy this code and keep it somewhere safe:</p><textarea readonly>${esc(code)}</textarea>`; }
+function backupText(){ return JSON.stringify({app:'thai-quiz', saved:new Date().toISOString(), state}); }
+function saveBackup(){
+  let framed = true; try{ framed = window.self !== window.top; }catch(e){}
+  if(framed){ showCode(backupText()); return; }
+  const name = 'thai-quiz-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  const blob = new Blob([backupText()], {type:'application/json'});
+  const download = () => { try{ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 3000); toast('Backup saved'); }catch(e){ showCode(backupText()); } };
+  try{ const file = new File([blob], name, {type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:'Thai Quiz backup'}).catch(err => { if(err && err.name !== 'AbortError') download(); }); return; }
+  }catch(e){}
+  download();
+}
+function restore(text){
+  try{ const d = JSON.parse(text); const s = d && d.state ? d.state : d;
+    if(!s || typeof s.items !== 'object') throw 0;
+    state = Object.assign(fresh(), s); save(); toast('Progress restored'); home();
+  }catch(e){ toast('That backup did not work. Check you copied all of it.'); }
+}
+
+/* ===== QUIZ ===== */
+function begin(mode, title, ids, unit){
+  if(!ids.length){ toast('Nothing to review here yet'); return; }
+  state.current = {mode, title, unit, ids, i:0, results:[], answered:false,
+    doneBefore: UNITS.map((_,ui) => unitDone(ui)), openBefore: unlockedCount()};
+  save(); question();
+}
+const startLearn = () => begin('learn', 'quiz', buildLearnQuiz());
+const startReview = ui => begin('review', ui === 'all' ? 'review of all units' : 'Unit ' + (ui+1) + ' review', buildReview(ui), ui);
+
+function question(){
+  screen = 'quiz';
+  const q = state.current; q.answered = false;
+  if(q.results.length > q.i) q.i = q.results.length;   // app was closed after answering: move on
+  if(q.i >= q.ids.length){ finish(); return; }
+  const item = BY_ID[q.ids[q.i]];
+  if(!item){ q.i++; if(q.i >= q.ids.length) finish(); else question(); return; }
+  const isNew = q.mode === 'learn' && !rec(item.id);
+  q.hinted = isNew;
+  const n = q.ids.length, pct = Math.round(q.i/n*100);
+  const label = q.mode === 'review' ? (q.unit === 'all' ? 'Review: all units' : 'Review: Unit ' + (q.unit+1)) : 'Unit ' + (item.unit+1) + ' · ' + tierName(UNITS[item.unit].tier);
+  app.innerHTML = `<div class="fade">
+    <div class="top"><small>Question ${q.i+1} of ${n} · ${esc(label)}</small><button class="ghost" id="quit" style="min-height:40px;padding:6px 14px">Quit</button></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="card" style="margin-top:16px">
+      <div class="hint">How do you say</div>
+      <div class="q">${esc(item.en)}</div>
+      ${isNew ? `<div class="newbox"><div class="lab">New! Here's the answer this first time</div>
+        <div class="ans">${esc(item.rom)} <span class="th">(${esc(item.th)})</span>
+        <button type="button" class="speak" id="hintSay" aria-label="Hear it">${SPK}</button></div></div>` : ''}
+      <form id="f" autocomplete="off">
+        <input type="text" id="in" placeholder="Type it in English letters" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-label="Your answer">
+        <div id="fbBox"></div>
+        <button class="primary wide" id="go" type="submit">Check</button>
+      </form>
+    </div>
+  </div>`;
+  if(isNew) document.getElementById('hintSay').onclick = () => speak(item.th);
+  const input = document.getElementById('in');
+  input.focus();
+  document.getElementById('quit').onclick = () => { if(q.results.length) finish(); else { state.current = null; save(); home(); } };
+  document.getElementById('f').onsubmit = e => { e.preventDefault(); if(q.answered) next(); else check(input.value, item); };
+}
+function check(typed, item){
+  const q = state.current; q.answered = true;
+  const res = grade(typed, item);
+  const r = ensure(item.id); const wasLearned = r.learned;
+  r.seen++;
+  if(res === 'red'){ r.streak = 0; r.learned = false; r.wrong++; }
+  else if(!q.hinted || HINT_COUNTS){ r.streak++; if(r.streak >= TO_LEARN) r.learned = true; }
+  const learnedNow = !wasLearned && r.learned;
+  q.results.push({id:item.id, typed, res, learnedNow, hinted:q.hinted});
+  save();
+  const title = q.hinted && res !== 'red' ? 'Nice, new word added' : {green:'Correct!', yellow:'Right, just check the spelling', red:'Not quite'}[res];
+  const cls = q.hinted && res !== 'red' ? 'pink' : res;
+  document.getElementById('in').disabled = true;
+  document.getElementById('fbBox').innerHTML = `<div class="fb ${cls} fade">
+      <h3>${title}</h3>
+      ${res !== 'green' ? `<p class="typed">You typed: ${typed.trim() ? esc(typed) : '<i>nothing</i>'}</p>` : ''}
+      <div class="ans">${esc(item.rom)} <span class="th">(${esc(item.th)})</span>
+        <button type="button" class="speak" id="say" aria-label="Hear it">${SPK}</button></div>
+      ${q.hinted && res !== 'red' ? '<p class="note" style="margin:6px 0 0">It will come back without the hint.</p>' : ''}
+      ${learnedNow ? '<span class="badge">Learned</span>' : ''}
+      ${why(item)}
+    </div>`;
+  document.getElementById('say').onclick = () => speak(item.th);
+  const go = document.getElementById('go');
+  go.textContent = q.i + 1 < q.ids.length ? 'Next' : 'See results';
+  go.focus();
+  if(state.autoSpeak) speak(item.th);
+}
+function next(){
+  const q = state.current; q.i++; save();
+  if(q.i >= q.ids.length) finish(); else question();
+}
+function finish(){
+  screen = 'done';
+  const q = state.current; if(!q){ home(); return; }
+  const res = q.results;
+  const reds = res.filter(r => r.res === 'red').map(r => r.id);
+  state.retry = q.mode === 'learn' ? reds : [...new Set([...state.retry, ...reds])];
+  state.quizzes++; state.current = null; save();
+  const g = res.filter(r=>r.res==='green').length, y = res.filter(r=>r.res==='yellow').length, red = res.filter(r=>r.res==='red').length;
+  const review = [...res.filter(r=>r.res==='red'), ...res.filter(r=>r.res==='yellow')];
+  const newlyDone = UNITS.map((_,ui) => ui).filter(ui => !q.doneBefore[ui] && unitDone(ui));
+  const opened = unlockedCount() > q.openBefore ? unlockedCount() - 1 : null;
+  const learnedNow = res.filter(r=>r.learnedNow).length;
+  const doneUi = newlyDone.length ? newlyDone[newlyDone.length-1] : null;
+  const heading = q.mode === 'review' ? (q.unit === 'all' ? 'Review done' : 'Unit ' + (q.unit+1) + ' review done') : 'Quiz done';
+  app.innerHTML = `<div class="fade">
+    <h1><span>${esc(heading)}</span></h1>
+    <div class="score">${g + y} / ${res.length}</div>
+    <p class="sub"><span class="dot green"></span>${g} correct &nbsp; <span class="dot yellow"></span>${y} spelling &nbsp; <span class="dot red"></span>${red} wrong${learnedNow ? ' · '+learnedNow+' newly learned' : ''}</p>
+    ${doneUi !== null ? `<div class="fb green"><h3>Unit ${doneUi+1} complete: ${esc(UNITS[doneUi].title)}</h3>
+      <p class="note" style="margin:0 0 10px">Want a refresher before moving on?</p>
+      <div class="row"><button class="ghost" id="revUnit">Review Unit ${doneUi+1} only</button><button class="ghost" id="revAll">Review all units so far</button></div></div>` : ''}
+    ${opened !== null ? `<div class="fb pink"><h3>New unit open: Unit ${opened+1}, ${esc(UNITS[opened].title)}</h3></div>` : ''}
+    <h2>${review.length ? 'Quick revise' : 'Nothing to revise'}</h2>
+    ${review.length ? `<div class="card" style="padding:4px 16px">${review.map((r,k) => { const it = BY_ID[r.id]; return `
+      <div class="rev"><div><div class="en"><span class="dot ${r.res}"></span>${esc(it.en)}</div>
+      <div class="r">${esc(it.rom)} <span class="th">(${esc(it.th)})</span></div>
+      <div class="en">You typed: ${r.typed.trim() ? esc(r.typed) : 'nothing'}</div>${why(it)}</div>
+      <button class="speak" data-k="${k}" aria-label="Hear it">${SPK}</button></div>`; }).join('')}</div>
+      <p class="note">Red ones come back in your next quiz.</p>` : '<p class="sub">Every answer was spot on.</p>'}
+    <div class="row" style="margin-top:16px"><button class="ghost" id="home">Home</button><button class="primary" id="again">Next quiz</button></div>
+  </div>`;
+  app.querySelectorAll('.speak[data-k]').forEach(b => b.onclick = () => speak(BY_ID[review[+b.dataset.k].id].th));
+  if(doneUi !== null){ document.getElementById('revUnit').onclick = () => startReview(doneUi); document.getElementById('revAll').onclick = () => startReview('all'); }
+  document.getElementById('home').onclick = home;
+  document.getElementById('again').onclick = startLearn;
+  window.scrollTo(0,0);
+}
+
+/* ===== START ===== */
+home();
+dbGet().then(s => {
+  if(s && s.items && (s.savedAt || 0) > (state.savedAt || 0)){
+    state = Object.assign(fresh(), s);
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+    if(screen === 'home') home();
+  } else if(state.savedAt) dbSet(JSON.parse(JSON.stringify(state)));
+});
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  try{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
+}
+}
+</script>
+</body>
+</html>
