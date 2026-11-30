@@ -1,19 +1,456 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-  <meta http-equiv="Content-Style-Type" content="text/css">
-  <title></title>
-  <meta name="Generator" content="Cocoa HTML Writer">
-  <meta name="CocoaVersion" content="2685.7">
-  <style type="text/css">
-    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 16.0px 'Helvetica Neue'; color: #0e0e0e; -webkit-text-stroke: #0e0e0e; min-height: 18.0px}
-    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 15.0px 'Helvetica Neue'; color: #0e0e0e; -webkit-text-stroke: #0e0e0e; background-color: #ffffff; min-height: 18.0px}
-    span.s1 {font-kerning: none}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Thai Quiz">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Thai Quiz</title>
+<style>
+/* VOICE: calm, personal study companion
+   IDEA: a stack of flashcards in a notebook
+   PICTURE: the question card itself, large, at the top
+   COLOUR and TYPE: white ground, black ink, one pink accent; green, yellow, red for marking only
+   LAYOUT: one centred column, max 560px, stacks naturally on a phone */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--soft:#666;--line:#e4e4e4;--pink:#e5197a;
+--green:#138a43;--yellow:#b98500;--red:#d12b2b;}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Thai",Tahoma,sans-serif;
+padding:calc(env(safe-area-inset-top) + 16px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 32px) max(16px,env(safe-area-inset-left))}
+main{max-width:560px;margin:0 auto}
+.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}}
+h1{font-size:32px;line-height:1.1;margin:8px 0 4px;font-weight:700}
+h1 span{border-bottom:3px solid var(--pink)}
+h2{font-size:20px;margin:28px 0 10px}
+.sub{color:var(--soft);margin:0 0 20px}
+.card{border:1.5px solid var(--line);border-radius:16px;padding:20px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.stat{border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px}
+.stat small{color:var(--soft)}
+.lvl{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin-top:12px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--pink);transition:width .4s ease}
+.locked{color:var(--soft)}
+button,.btn{font:inherit;font-size:16px;min-height:48px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--ink);
+background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.primary{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+button.wide{width:100%}
+button.ghost{border-color:var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1 1 140px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top small{color:var(--soft)}
+.q{font-size:clamp(28px,8vw,40px);line-height:1.15;font-weight:700;margin:6px 0 4px;text-wrap:balance}
+.hint{color:var(--soft);font-size:14px}
+input[type=text],textarea{width:100%;font:inherit;font-size:20px;padding:14px;border:1.5px solid var(--ink);border-radius:12px;margin:16px 0 12px;background:#fff;color:var(--ink)}
+textarea{font-size:14px;min-height:90px}
+.fb{border-radius:12px;padding:14px 16px;margin:4px 0 14px;border:2px solid}
+.fb h3{margin:0 0 6px;font-size:18px}
+.fb.green{border-color:var(--green)}.fb.green h3{color:var(--green)}
+.fb.yellow{border-color:var(--yellow)}.fb.yellow h3{color:var(--yellow)}
+.fb.red{border-color:var(--red)}.fb.red h3{color:var(--red)}
+.ans{font-size:22px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.th{font-weight:400}
+.speak{min-height:44px;min-width:44px;padding:0;border-radius:50%;border-color:var(--line)}
+.speak svg{width:22px;height:22px}
+.typed{color:var(--soft);font-size:15px;margin:0 0 6px}
+.badge{display:inline-block;font-size:13px;border:1.5px solid var(--pink);color:var(--pink);border-radius:20px;padding:1px 10px;margin-top:8px}
+.rev{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.rev:first-child{border-top:0}
+.rev .en{font-size:14px;color:var(--soft)}
+.rev .r{font-size:18px;font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.dot.red{background:var(--red)}.dot.yellow{background:var(--yellow)}.dot.green{background:var(--green)}
+.score{font-size:48px;font-weight:700;line-height:1;margin:8px 0}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.toggle input{width:22px;height:22px;accent-color:var(--pink)}
+.note{font-size:14px;color:var(--soft)}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#fff;border:1.5px solid var(--ink);
+border-radius:12px;padding:10px 16px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+</style>
 </head>
 <body>
-<p class="p1"><span class="s1"></span><br></p>
-<p class="p2"><span class="s1"></span><br></p>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+/* ===== WORD LIST =====
+   [English, romanised answer, Thai script, [other accepted spellings]]
+   The level is worked out from the number of words in the romanised answer.
+   Add your own lines anywhere. */
+const WORDS = [
+// 1 word
+['Beautiful','suay','สวย',['suai','sooay']],
+['Go / leave','bpai','ไป',['pai']],
+['Hungry','hiu','หิว',['hiw','hew']],
+['Cute','narak','น่ารัก',['na rak','naa rak']],
+['Want (to)','yaak','อยาก',['yak','yahk']],
+['Tears','namta','น้ำตา',['nam ta','nam taa']],
+['Like (someone)','chop','ชอบ',['chob','chorp','chawp']],
+['Very / a lot','maak','มาก',['mak','mahk']],
+['With','kap','กับ',['gap','gab','kab']],
+['Tired','nueai','เหนื่อย',['nuay','neuay','nueay','nuai']],
+['Do / make','tham','ทำ',['tam']],
+['Eat','gin','กิน',['kin']],
+['Drink','duem','ดื่ม',['deum','dum']],
+['Sleep','non','นอน',['norn']],
+['Sick','puay','ป่วย',['bpuay','puai']],
+['Good','dii','ดี',['di','dee']],
+['Delicious','aroi','อร่อย',['aroy','a roi']],
+['Love','rak','รัก',['ruk']],
+['Fun','sanuk','สนุก',['sa nuk']],
+['Sleepy','nguang','ง่วง',['ngaung']],
+['Come','maa','มา',['ma']],
+['Hot','ron','ร้อน',['rorn']],
+['Cold (weather)','nao','หนาว',['now','naow']],
+['I / me','chan','ฉัน',['chun']],
+['You','khun','คุณ',['kun','koon']],
+['Friend','phuean','เพื่อน',['puean','peuan','puen']],
+['Water','nam','น้ำ',['naam']],
+['Rice / food','khao','ข้าว',['kao','kaao']],
+// 2 words
+['Miss (someone)','khit thueng','คิดถึง',['kit tueng','kit teung','khit theung','kid tueng']],
+['Calm down / be patient','jai yen','ใจเย็น',[]],
+['Understand','khao jai','เข้าใจ',['kao jai','kow jai']],
+['Yesterday','muea wan','เมื่อวาน',['meua wan','mua wan']],
+['Again','ik khrang','อีกครั้ง',['eek krang','ik krang','iik khrang']],
+["What's wrong?",'pen arai','เป็นอะไร',['bpen arai','pen a rai']],
+['Worried about (someone)','pen huang','เป็นห่วง',['bpen huang']],
+['Really?','jing roe','จริงเหรอ',['jing ler','jing rer','jing lor','jing ror','jing loe']],
+['Thank you','khop khun','ขอบคุณ',['kop kun','khob khun','kob kun','khop kun']],
+['Sorry','kho thot','ขอโทษ',['kor tot','kho tot','khor thot','kor thot']],
+['Hungry (for food)','hiu khao','หิวข้าว',['hiu kao']],
+['Today','wan nii','วันนี้',['wan nee','wan ni']],
+['Tomorrow','phrung nii','พรุ่งนี้',['prung nee','proong nee','prung nii']],
+['Good night','ratri sawat','ราตรีสวัสดิ์',['ra tree sa wat','ratree sawat']],
+['See you','jer gan','เจอกัน',['joe kan','jer kan','joe gan','jur gan']],
+['You can do it! / Fight!','suu suu','สู้ๆ',['su su','soo soo']],
+['Love you','rak na','รักนะ',['ruk na']],
+['Very cute','narak maak','น่ารักมาก',['narak mak','na rak mak']],
+['Very beautiful','suay maak','สวยมาก',['suay mak']],
+['Very delicious','aroi maak','อร่อยมาก',['aroi mak','aroy mak']],
+['Are you hungry?','hiu mai','หิวไหม',['hiw mai']],
+['Are you tired?','nueai mai','เหนื่อยไหม',['nuay mai','neuay mai']],
+['Are you sick?','puay mai','ป่วยไหม',['bpuay mai']],
+['Go to sleep','pai non','ไปนอน',['bpai non','pai norn']],
+["I'm tired",'chan nueai','ฉันเหนื่อย',['chan nuay']],
+['You are cute','khun narak','คุณน่ารัก',['kun narak','khun na rak']],
+// 3 words
+['I am hungry','chan hiu khao','ฉันหิวข้าว',['chan hiu kao']],
+["Let's eat",'gin khao gan','กินข้าวกัน',['kin khao kan','gin kao gan','kin kao kan']],
+['Have you eaten yet?','gin khao yang','กินข้าวยัง',['kin khao yang','gin kao yang']],
+['Have you drunk water yet?','gin nam yang','กินน้ำยัง',['kin nam yang']],
+['I am good','chan sabai dii','ฉันสบายดี',['chan sabai dee','chan sa bai dii']],
+['How are you?','sabai dii mai','สบายดีไหม',['sabai dee mai','sa bai dii mai']],
+['Miss you','khit thueng na','คิดถึงนะ',['kit tueng na']],
+['You are very cute','khun narak maak','คุณน่ารักมาก',['kun narak mak']],
+["Don't understand",'mai khao jai','ไม่เข้าใจ',['mai kao jai']],
+['Never mind / no problem','mai pen rai','ไม่เป็นไร',['mai bpen rai']],
+['Thank you very much','khop khun maak','ขอบคุณมาก',['kop kun mak','khob khun mak']],
+['Where are you?','yuu thii nai','อยู่ที่ไหน',['yoo tee nai','yu ti nai','yuu tii nai']],
+['I love you','chan rak khun','ฉันรักคุณ',['chan rak kun']],
+['What are you doing?','tham arai yuu','ทำอะไรอยู่',['tam arai yoo','tham a rai yuu']],
+["I'm very tired",'chan nueai maak','ฉันเหนื่อยมาก',['chan nuay mak']],
+['I want to go','chan yaak pai','ฉันอยากไป',['chan yak bpai','chan yaak bpai']],
+["I'm happy / glad",'chan dii jai','ฉันดีใจ',['chan dee jai']],
+// 4+ words
+['I miss you','chan khit thueng khun','ฉันคิดถึงคุณ',['chan kit tueng kun']],
+['Are you unwell?','mai sabai rue plao','ไม่สบายหรือเปล่า',['mai sabai reu plao','mai sa bai rue bplao']],
+['Did you sleep well?','non lap dii mai','นอนหลับดีไหม',['norn lap dee mai']],
+["Don't worry",'mai tong pen huang','ไม่ต้องเป็นห่วง',['mai dtong bpen huang','mai tong bpen huang']],
+['Take care of yourself','duu lae tua eng','ดูแลตัวเอง',['doo lae tua eng','du lae dtua eng']],
+['See you again','laeo jer gan mai','แล้วเจอกันใหม่',['laew jer gan mai','leaw joe kan mai']],
+['I love you very much','chan rak khun maak','ฉันรักคุณมาก',['chan rak kun mak']],
+['I miss you very much','chan khit thueng khun maak','ฉันคิดถึงคุณมาก',['chan kit tueng kun mak']],
+];
+ 
+/* ===== SETTINGS ===== */
+const QUIZ_SIZE = 10;      // questions per quiz
+const TO_LEARN = 2;        // right this many times in a row = learned
+const UNLOCK_AT = 0.8;     // learn 80% of a level to open the next
+const KEY = 'thaiQuiz.v1';
+ 
+const ITEMS = WORDS.map(([en,rom,th,alts]) => ({id:rom,en,rom,th,alts:alts||[],level:rom.trim().split(/\s+/).length}));
+const BY_ID = Object.fromEntries(ITEMS.map(i => [i.id,i]));
+const LEVELS = [...new Set(ITEMS.map(i => i.level))].sort((a,b)=>a-b);
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+ 
+/* ===== SAVED PROGRESS ===== */
+const fresh = () => ({items:{}, retry:[], quizzes:0, autoSpeak:true, rate:0.8});
+let state = load();
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.items) return Object.assign(fresh(), s); }catch(e){} return fresh(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+const rec = id => state.items[id];
+const ensure = id => state.items[id] || (state.items[id] = {streak:0, learned:false, seen:0, wrong:0});
+ 
+function levelStats(L){
+  const all = ITEMS.filter(i => i.level === L);
+  const learned = all.filter(i => rec(i.id) && rec(i.id).learned).length;
+  return {total:all.length, learned};
+}
+function unlocked(){
+  const out = [];
+  for(const L of LEVELS){
+    if(!out.length){ out.push(L); continue; }
+    const p = levelStats(out[out.length-1]);
+    if(p.learned / p.total >= UNLOCK_AT) out.push(L); else break;
+  }
+  return out;
+}
+const levelName = L => L === 1 ? 'Single words' : L + '-word phrases';
+ 
+/* ===== BUILD A QUIZ ===== */
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function buildQuiz(){
+  const pick = [];
+  const add = id => { if(BY_ID[id] && !pick.includes(id) && pick.length < QUIZ_SIZE) pick.push(id); };
+  state.retry.forEach(add);                                   // 1. last quiz's mistakes
+  ITEMS.filter(i => rec(i.id) && !rec(i.id).learned)          // 2. still learning
+       .sort((a,b) => rec(b.id).streak - rec(a.id).streak).forEach(i => add(i.id));
+  const open = unlocked();                                    // 3. new ones, easiest level first
+  ITEMS.filter(i => open.includes(i.level) && !rec(i.id)).sort((a,b)=>a.level-b.level).forEach(i => add(i.id));
+  shuffle(ITEMS.filter(i => rec(i.id) && rec(i.id).learned)).forEach(i => add(i.id)); // 4. top up with review
+  return shuffle(pick);
+}
+ 
+/* ===== MARKING ===== */
+const clean = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]/g,'');
+function loose(s){
+  s = clean(s);
+  [[/ee/g,'i'],[/oo/g,'u'],[/bp/g,'p'],[/dt/g,'t'],[/kh/g,'k'],[/ph/g,'p'],[/th/g,'t'],[/(^|[^n])g/g,'$1k'],
+   [/(ue|eu|oe|er|ur)/g,'e'],[/ay/g,'ai'],[/y$/,'i'],[/r/g,'l'],[/h$/,''],[/([aeiou])\1+/g,'$1']].forEach(([a,b]) => s = s.replace(a,b));
+  return s;
+}
+function lev(a,b){
+  const d = Array.from({length:a.length+1}, (_,i) => [i]);
+  for(let j=1;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++)
+    d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length];
+}
+function grade(input, item){
+  const c = clean(input);
+  if(!c) return 'red';
+  const answers = [item.rom, ...item.alts];
+  if(answers.some(a => clean(a) === c)) return 'green';
+  const L = loose(input);
+  const close = answers.some(a => { const la = loose(a); const allow = la.length <= 4 ? 0 : Math.max(1, Math.floor(la.length/5)); return lev(la, L) <= allow; });
+  return close ? 'yellow' : 'red';
+}
+ 
+/* ===== SPEECH ===== */
+let thVoice = null;
+const canSpeak = 'speechSynthesis' in window;
+function findVoice(){ if(!canSpeak) return; const v = speechSynthesis.getVoices(); thVoice = v.find(x => /^th/i.test(x.lang)) || null; }
+if(canSpeak){ findVoice(); speechSynthesis.onvoiceschanged = findVoice; }
+function speak(text){
+  if(!canSpeak){ toast('Read-aloud is not supported in this browser'); return; }
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'th-TH'; if(thVoice) u.voice = thVoice; u.rate = state.rate || 0.8;
+    speechSynthesis.speak(u);
+  }catch(e){ toast('Could not play the voice'); }
+}
+ 
+let toastT;
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 2600); }
+ 
+/* ===== SCREENS ===== */
+let quiz = null; // {ids, i, results:[{id,typed,res,learnedNow}], before:unlockedCount, answered}
+ 
+function home(){
+  const learned = ITEMS.filter(i => rec(i.id) && rec(i.id).learned).length;
+  const learning = ITEMS.filter(i => rec(i.id) && !rec(i.id).learned).length;
+  const open = unlocked();
+  const levels = LEVELS.map(L => {
+    const s = levelStats(L), on = open.includes(L), pct = Math.round(s.learned/s.total*100);
+    return `<div class="lvl ${on?'':'locked'}"><span>${esc(levelName(L))}</span><span>${on ? s.learned+' / '+s.total : 'Locked'}</span></div>
+      <div class="bar"><i style="width:${on?pct:0}%"></i></div>`;
+  }).join('');
+  const retry = state.retry.length;
+  app.innerHTML = `<div class="fade">
+    <h1><span>Thai Quiz</span></h1>
+    <p class="sub">See the English, type the Thai in English letters.</p>
+    <div class="stats">
+      <div class="stat"><b>${learned}</b><small>Learned</small></div>
+      <div class="stat"><b>${learning}</b><small>Learning</small></div>
+      <div class="stat"><b>${state.quizzes}</b><small>Quizzes</small></div>
+    </div>
+    <button class="primary wide" id="start">${retry ? 'Start quiz · '+retry+' to retry' : 'Start quiz'}</button>
+    <h2>Your levels</h2>
+    <div class="card">${levels}<p class="note" style="margin:14px 0 0">Get a word right ${TO_LEARN} times in a row to learn it. Learn ${Math.round(UNLOCK_AT*100)}% of a level to open the next.</p></div>
+    <h2>Read aloud</h2>
+    <div class="card">
+      <label class="toggle"><span>Say the answer after each question</span><input type="checkbox" id="auto" ${state.autoSpeak?'checked':''}></label>
+      <label class="toggle"><span>Voice speed</span><input type="range" id="rate" min="0.5" max="1.2" step="0.1" value="${state.rate}" style="width:140px;accent-color:var(--pink)"></label>
+      <button class="ghost wide" id="test">${SPK} Test the Thai voice</button>
+      <p class="note" id="voiceNote" style="margin:10px 0 0"></p>
+    </div>
+    <h2>Backup</h2>
+    <div class="card">
+      <div class="row"><button class="ghost" id="saveB">Save backup file</button><button class="ghost" id="loadB">Restore from file</button></div>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="copyB">Copy backup code</button><button class="ghost" id="pasteB">Paste backup code</button></div>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+      <div id="pasteBox"></div>
+      <button class="ghost wide" id="reset" style="margin-top:8px;color:var(--red)">Reset all progress</button>
+    </div>
+  </div>`;
+  const note = document.getElementById('voiceNote');
+  const setNote = () => note.textContent = !canSpeak ? 'Read-aloud is not available in this browser.' :
+    thVoice ? 'Thai voice found: ' + thVoice.name : 'No Thai voice found yet. On Android, add Thai in Settings > Text-to-speech. On iPhone it is built in.';
+  setNote(); setTimeout(setNote, 800);
+  document.getElementById('start').onclick = startQuiz;
+  document.getElementById('auto').onchange = e => { state.autoSpeak = e.target.checked; save(); };
+  document.getElementById('rate').onchange = e => { state.rate = +e.target.value; save(); };
+  document.getElementById('test').onclick = () => speak('สวัสดีค่ะ');
+  document.getElementById('saveB').onclick = saveBackup;
+  document.getElementById('loadB').onclick = () => document.getElementById('file').click();
+  document.getElementById('file').onchange = e => { const f = e.target.files[0]; if(!f) return; f.text().then(restore).catch(()=>toast('Could not read that file')); };
+  document.getElementById('copyB').onclick = () => {
+    const code = backupText();
+    if(navigator.clipboard) navigator.clipboard.writeText(code).then(()=>toast('Backup code copied. Paste it into Notes to keep it.')).catch(()=>showCode(code));
+    else showCode(code);
+  };
+  document.getElementById('pasteB').onclick = () => {
+    document.getElementById('pasteBox').innerHTML = `<textarea id="pasteT" placeholder="Paste your backup code here"></textarea><button class="primary wide" id="pasteGo">Restore</button>`;
+    document.getElementById('pasteGo').onclick = () => restore(document.getElementById('pasteT').value);
+  };
+  const r = document.getElementById('reset'); let armed = false;
+  r.onclick = () => { if(!armed){ armed = true; r.textContent = 'Tap again to erase everything'; setTimeout(()=>{armed=false; r.textContent='Reset all progress';},4000); return; }
+    const keep = {autoSpeak:state.autoSpeak, rate:state.rate}; state = Object.assign(fresh(), keep); save(); toast('Progress reset'); home(); };
+}
+function showCode(code){
+  document.getElementById('pasteBox').innerHTML = `<p class="note">Copy this code and keep it somewhere safe:</p><textarea readonly>${esc(code)}</textarea>`;
+}
+function backupText(){ return JSON.stringify({app:'thai-quiz', saved:new Date().toISOString(), state}); }
+function saveBackup(){
+  const name = 'thai-quiz-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  const blob = new Blob([backupText()], {type:'application/json'});
+  let framed = true; try{ framed = window.self !== window.top; }catch(e){}
+  if(framed){ showCode(backupText()); return; } // preview window: files can't be saved, so show the code instead
+  const download = () => { try{ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 3000); toast('Backup saved'); }catch(e){ showCode(backupText()); } };
+  try{
+    const file = new File([blob], name, {type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:'Thai Quiz backup'}).catch(err => { if(err && err.name !== 'AbortError') download(); }); return; }
+  }catch(e){}
+  download();
+}
+function restore(text){
+  try{
+    const d = JSON.parse(text);
+    const s = d && d.state ? d.state : d;
+    if(!s || typeof s.items !== 'object') throw 0;
+    state = Object.assign(fresh(), s); save(); toast('Progress restored'); home();
+  }catch(e){ toast('That backup did not work. Check you copied all of it.'); }
+}
+ 
+function startQuiz(){
+  quiz = {ids: buildQuiz(), i:0, results:[], before: unlocked().length};
+  question();
+}
+function question(){
+  const item = BY_ID[quiz.ids[quiz.i]];
+  const n = quiz.ids.length, pct = Math.round(quiz.i/n*100);
+  app.innerHTML = `<div class="fade">
+    <div class="top"><small>Question ${quiz.i+1} of ${n} · ${esc(levelName(item.level))}</small><button class="ghost" id="quit" style="min-height:40px;padding:6px 14px">Quit</button></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="card" style="margin-top:16px">
+      <div class="hint">How do you say</div>
+      <div class="q">${esc(item.en)}</div>
+      <form id="f" autocomplete="off">
+        <input type="text" id="in" placeholder="Type it in English letters" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-label="Your answer">
+        <div id="fbBox"></div>
+        <button class="primary wide" id="go" type="submit">Check</button>
+      </form>
+    </div>
+  </div>`;
+  const input = document.getElementById('in');
+  input.focus();
+  document.getElementById('quit').onclick = () => { if(quiz.results.length) finish(); else home(); };
+  document.getElementById('f').onsubmit = e => {
+    e.preventDefault();
+    if(quiz.answered){ next(); return; }
+    check(input.value, item);
+  };
+}
+function check(typed, item){
+  quiz.answered = true;
+  const res = grade(typed, item);
+  const r = ensure(item.id); const wasLearned = r.learned;
+  r.seen++;
+  if(res === 'red'){ r.streak = 0; r.learned = false; r.wrong++; }
+  else { r.streak++; if(r.streak >= TO_LEARN) r.learned = true; }
+  save();
+  const learnedNow = !wasLearned && r.learned;
+  quiz.results.push({id:item.id, typed, res, learnedNow});
+  const title = {green:'Correct!', yellow:'Right, just check the spelling', red:'Not quite'}[res];
+  document.getElementById('in').disabled = true;
+  document.getElementById('fbBox').innerHTML = `<div class="fb ${res} fade">
+      <h3>${title}</h3>
+      ${res !== 'green' ? `<p class="typed">You typed: ${typed.trim() ? esc(typed) : '<i>nothing</i>'}</p>` : ''}
+      <div class="ans">${esc(item.rom)} <span class="th">(${esc(item.th)})</span>
+        <button type="button" class="speak" id="say" aria-label="Hear it">${SPK}</button></div>
+      ${learnedNow ? '<span class="badge">Learned</span>' : ''}
+    </div>`;
+  document.getElementById('say').onclick = () => speak(item.th);
+  const go = document.getElementById('go');
+  go.textContent = quiz.i + 1 < quiz.ids.length ? 'Next' : 'See results';
+  go.focus();
+  if(state.autoSpeak) speak(item.th);
+}
+function next(){
+  quiz.answered = false;
+  quiz.i++;
+  if(quiz.i >= quiz.ids.length) finish(); else question();
+}
+function finish(){
+  const res = quiz.results;
+  state.retry = res.filter(r => r.res === 'red').map(r => r.id);
+  state.quizzes++; save();
+  const g = res.filter(r=>r.res==='green').length, y = res.filter(r=>r.res==='yellow').length, red = res.filter(r=>r.res==='red').length;
+  const review = [...res.filter(r=>r.res==='red'), ...res.filter(r=>r.res==='yellow')];
+  const open = unlocked(); const newLevel = open.length > quiz.before ? open[open.length-1] : null;
+  const learnedNow = res.filter(r=>r.learnedNow).length;
+  app.innerHTML = `<div class="fade">
+    <h1><span>Quiz done</span></h1>
+    <div class="score">${g + y} / ${res.length}</div>
+    <p class="sub"><span class="dot green"></span>${g} correct &nbsp; <span class="dot yellow"></span>${y} spelling &nbsp; <span class="dot red"></span>${red} wrong${learnedNow ? ' · '+learnedNow+' newly learned' : ''}</p>
+    ${newLevel ? `<div class="fb green"><h3>New level open: ${esc(levelName(newLevel))}</h3></div>` : ''}
+    <h2>${review.length ? 'Quick revise' : 'Nothing to revise'}</h2>
+    ${review.length ? `<div class="card" style="padding:4px 16px">${review.map((r,k) => { const it = BY_ID[r.id]; return `
+      <div class="rev"><div><div class="en"><span class="dot ${r.res}"></span>${esc(it.en)}</div>
+      <div class="r">${esc(it.rom)} <span class="th">(${esc(it.th)})</span></div>
+      <div class="en">You typed: ${r.typed.trim() ? esc(r.typed) : 'nothing'}</div></div>
+      <button class="speak" data-k="${k}" aria-label="Hear it">${SPK}</button></div>`; }).join('')}</div>
+      <p class="note">Red ones come back in your next quiz.</p>` : '<p class="sub">Every answer was spot on.</p>'}
+    <div class="row" style="margin-top:16px"><button class="ghost" id="home">Home</button><button class="primary" id="again">Next quiz</button></div>
+  </div>`;
+  app.querySelectorAll('.speak[data-k]').forEach(b => b.onclick = () => speak(BY_ID[review[+b.dataset.k].id].th));
+  document.getElementById('home').onclick = home;
+  document.getElementById('again').onclick = startQuiz;
+  window.scrollTo(0,0);
+}
+ 
+home();
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  try{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
+}
+}
+</script>
 </body>
 </html>
+ 
