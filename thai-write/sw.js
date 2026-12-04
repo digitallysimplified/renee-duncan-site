@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app on the phone.
 // When online, the app page always checks for the newest version first.
-const CACHE = 'thai-write-v2';
+const CACHE = 'thai-write-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/mali.woff2'];
 
 self.addEventListener('install', e => {
