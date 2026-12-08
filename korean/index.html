@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Korean Quiz">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Korean Quiz</title>
+<style>
+/* VOICE: calm, personal study companion
+   IDEA: a stack of flashcards in a notebook, grouped into units
+   PICTURE: the question card itself, large, at the top
+   COLOUR and TYPE: white ground, black ink, one pink accent; green, yellow, red for marking only
+   LAYOUT: one centred column, max 560px, stacks naturally on a phone */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--soft:#666;--line:#e4e4e4;--pink:#e5197a;
+--green:#138a43;--yellow:#b98500;--red:#d12b2b;}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans KR","Apple SD Gothic Neo",Tahoma,sans-serif;
+padding:calc(env(safe-area-inset-top) + 16px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 32px) max(16px,env(safe-area-inset-left))}
+main{max-width:560px;margin:0 auto}
+.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}}
+h1{font-size:32px;line-height:1.1;margin:8px 0 4px;font-weight:700}
+h1 span{border-bottom:3px solid var(--pink)}
+h2{font-size:20px;margin:28px 0 10px}
+.sub{color:var(--soft);margin:0 0 16px}
+.card{border:1.5px solid var(--line);border-radius:16px;padding:20px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.stat{border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px}
+.stat small{color:var(--soft)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--pink);transition:width .4s ease}
+.unit{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.unit.now{border-color:var(--pink)}
+.unit.locked{color:var(--soft)}
+.unit .uh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.unit .tier{font-size:13px;color:var(--soft)}
+.unit .ut{font-weight:600}
+.unit .ub{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.unit .ub .bar{flex:1;margin:0}
+.unit .ub button{min-height:38px;padding:6px 12px;font-size:14px;flex:none}
+.unit .ub .bar{min-width:40px}
+.unit button{min-height:40px;padding:6px 14px;font-size:15px}
+a.btn{text-decoration:none;box-sizing:border-box}
+a.btn.wide{display:flex;width:100%}
+a.btn.ghost{border-color:var(--line)}
+button,.btn{font:inherit;font-size:16px;min-height:48px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--ink);
+background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.primary{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+button.wide{width:100%}
+button.ghost{border-color:var(--line)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1 1 140px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top small{color:var(--soft)}
+.q{font-size:clamp(28px,8vw,40px);line-height:1.15;font-weight:700;margin:6px 0 4px;text-wrap:balance}
+.hint{color:var(--soft);font-size:14px}
+.newbox{border:2px solid var(--pink);border-radius:12px;padding:12px 14px;margin:14px 0 0}
+.newbox .lab{font-size:13px;font-weight:600;color:var(--pink)}
+input[type=text],textarea{width:100%;font:inherit;font-size:20px;padding:14px;border:1.5px solid var(--ink);border-radius:12px;margin:16px 0 12px;background:#fff;color:var(--ink)}
+textarea{font-size:14px;min-height:90px}
+.fb{border-radius:12px;padding:14px 16px;margin:4px 0 14px;border:2px solid}
+.fb h3{margin:0 0 6px;font-size:18px}
+.fb.green{border-color:var(--green)}.fb.green h3{color:var(--green)}
+.fb.yellow{border-color:var(--yellow)}.fb.yellow h3{color:var(--yellow)}
+.fb.red{border-color:var(--red)}.fb.red h3{color:var(--red)}
+.fb.pink{border-color:var(--pink)}.fb.pink h3{color:var(--pink)}
+.ans{font-size:22px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.th{font-weight:400}
+.why{font-size:15px;line-height:1.5;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+.why b{color:var(--pink)}
+.speak{min-height:44px;min-width:44px;padding:0;border-radius:50%;border-color:var(--line)}
+.speak svg{width:22px;height:22px}
+.typed{color:var(--soft);font-size:15px;margin:0 0 6px}
+.badge{display:inline-block;font-size:13px;border:1.5px solid var(--pink);color:var(--pink);border-radius:20px;padding:1px 10px;margin-top:8px}
+.rev{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.rev:first-child{border-top:0}
+.rev .en{font-size:14px;color:var(--soft)}
+.rev .r{font-size:18px;font-weight:600}
+.rev .why{margin-top:6px;padding-top:6px;font-size:14px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.dot.red{background:var(--red)}.dot.yellow{background:var(--yellow)}.dot.green{background:var(--green)}
+.score{font-size:48px;font-weight:700;line-height:1;margin:8px 0}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.toggle input{width:22px;height:22px;accent-color:var(--pink)}
+.note{font-size:14px;color:var(--soft)}
+.saved{font-size:13px;color:var(--soft);text-align:center;margin:10px 0 0}
+.tabs{display:flex;gap:6px;margin:14px 0 4px;flex-wrap:wrap}
+.tab{flex:1 1 0;min-height:42px;padding:6px 10px;font-size:15px;border-color:var(--line)}
+.tab.on{border-color:var(--pink);color:var(--pink);font-weight:600}
+.line{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.lth{font-size:28px;line-height:1.3}
+.len{font-size:18px;font-weight:600;margin:6px 0 0}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}
+.wbox{border:1.5px solid var(--line);border-radius:12px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.wbox.green{border:2px solid var(--green)}.wbox.yellow{border:2px solid var(--yellow)}.wbox.red{border:2px solid var(--red)}
+.wbox.shown{border:2px dashed var(--soft)}.wbox.unknown{border:2px dashed var(--pink)}
+.wth{font-size:24px;min-height:44px;padding:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.lth{-webkit-user-select:text;user-select:text}
+.tip{margin:12px 0 0;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px}
+.wrom{font-size:14px;color:var(--soft)}
+input.win{font-size:16px;padding:8px;margin:2px 0;text-align:center;border-radius:10px}
+.wtyped{font-size:13px;color:var(--soft)}
+.wen{font-size:15px;font-weight:600}
+.addw{min-height:36px;padding:4px 8px;font-size:13px}
+.microw{margin-top:14px}
+.askrow{display:flex;align-items:center;gap:10px;margin:12px 0 0}.askrow .note{flex:none}
+.seg{display:flex;flex:1;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;min-height:42px;padding:4px 6px;font-size:14px;line-height:1.2;flex-direction:column;gap:0}
+.seg button small{font-size:11px;opacity:.8}
+.askrow.col{flex-direction:column;align-items:stretch;gap:6px}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button.on{background:var(--ink);color:#fff}
+.q.qflip{font-size:34px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fb .ans.small{font-size:17px;font-weight:500}
+#qMic{min-height:56px;font-size:17px}#qMic svg{width:24px;height:24px}
+#qMicBox{margin:8px 0}
+.microw button{width:100%}
+.microw svg,.speak svg{width:22px;height:22px}
+.listen{color:var(--pink);font-weight:600;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.said{font-size:24px;display:flex;flex-wrap:wrap;gap:6px}
+.said .ok{color:var(--green)}.said .miss{color:var(--red);text-decoration:underline dotted}
+.bd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0}
+.chip{display:flex;flex-direction:column;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;line-height:1.25;background:#fff}
+.chip b{font-size:19px;font-weight:500}.chip small{color:var(--soft);font-size:13px}.chip em{font-style:normal;font-size:14px;font-weight:600}
+.plus{color:var(--soft);font-size:15px}
+.lvh{font-size:17px;margin:22px 0 4px}.lvh .note{font-weight:400;margin-left:6px}
+.errs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.errs button{flex-direction:column;gap:0;min-height:64px;padding:6px;font-size:15px;line-height:1.25}.errs small{font-size:12px;color:var(--soft);font-weight:400}
+.lvl2{font-size:15px;font-weight:600;border:1.5px solid var(--pink);color:var(--pink);border-radius:20px;padding:2px 12px;vertical-align:middle;margin-left:6px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#fff;border:1.5px solid var(--ink);
+border-radius:12px;padding:10px 16px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+/* ===== UNITS AND WORDS =====
+   Each unit: {title, tier, items:[[English, romanised answer, Hangul, [other accepted spellings], word-order note]]}
+   tier = how many words per answer (1, 2, 3 or 4 for "4 or more").
+   You can add your own lines to any unit. Keep the romanised answer the same once you've started
+   learning a word, because that's how your progress is remembered. */
+const UNITS = [{"title": "People", "tier": 1, "level": 1, "items": [["Love", "sarang", "사랑", ["salang"]], ["Friend", "chingu", "친구", ["jingu", "chinggu"]], ["Person", "saram", "사람", ["salam"]], ["Mum", "eomma", "엄마", ["omma", "umma"]], ["Dad", "appa", "아빠", ["apa"]], ["Older brother (said by a woman)", "oppa", "오빠", ["opa"]], ["Older sister (said by a woman)", "eonni", "언니", ["unni", "onni"]], ["Older brother (said by a man)", "hyeong", "형", ["hyung", "hyong"]], ["Older sister (said by a man)", "nuna", "누나", ["noona"]], ["Younger brother or sister", "dongsaeng", "동생", ["dongseng"]], ["I / me (casual)", "na", "나", []], ["You (casual)", "neo", "너", ["no", "nuh"]], ["We / our", "uri", "우리", ["oori"]], ["Senior (at school or work)", "seonbae", "선배", ["sunbae", "sonbae"]]]}, {"title": "Everyday things", "tier": 1, "level": 1, "items": [["Rice / meal", "bap", "밥", ["bab"]], ["Water", "mul", "물", ["mool"]], ["Home / house", "jip", "집", ["jib", "chip"]], ["Today", "oneul", "오늘", ["onul", "oneol"]], ["Tomorrow", "naeil", "내일", ["nae il", "neil"]], ["Yesterday", "eoje", "어제", ["oje"]], ["Now", "jigeum", "지금", ["jigum", "chigeum"]], ["Time", "sigan", "시간", ["shigan"]], ["Money", "don", "돈", ["ton"]], ["Heart / mind", "maeum", "마음", ["maum"]], ["Tears", "nunmul", "눈물", ["noonmool"]], ["Company / office", "hoesa", "회사", ["hwesa", "hwaesa"]], ["School", "hakgyo", "학교", ["hakkyo", "hakgyeo"]], ["Phone call", "jeonhwa", "전화", ["junhwa", "jonhwa"]]]}, {"title": "How you feel", "tier": 1, "level": 1, "items": [["Good / I like it", "joa", "좋아", ["choa", "joha"]], ["I don't like it / no", "sireo", "싫어", ["shiro", "silheo", "siro"]], ["Hungry", "baegopa", "배고파", ["baegoppa", "begopa"]], ["Tired", "pigonhae", "피곤해", ["pigonhe"]], ["It hurts / I'm sick", "apa", "아파", ["appa"]], ["Pretty", "yeppeo", "예뻐", ["yeppo", "yepo"]], ["Cute", "gwiyeowo", "귀여워", ["kiyowo", "gwiyowo", "kwiyeowo"]], ["Cool / handsome", "meosisseo", "멋있어", ["mositsso", "meositsseo", "mositso"]], ["Delicious", "masisseo", "맛있어", ["mashisso", "masitsseo", "masisso"]], ["It's okay / are you okay?", "gwaenchana", "괜찮아", ["gwenchana", "kwenchana", "gwaenchanha"]], ["Scared / scary", "museowo", "무서워", ["musowo", "museoweo"]], ["Sad", "seulpeo", "슬퍼", ["sulpo", "seulpo"]], ["Happy", "haengbokae", "행복해", ["haengbokhae", "haengbokhe"]], ["Busy", "bappa", "바빠", ["baba", "bapa"]]]}, {"title": "Greetings and reactions", "tier": 1, "level": 1, "items": [["Hi / bye (casual)", "annyeong", "안녕", ["anyong", "annyong"]], ["Hello (polite)", "annyeonghaseyo", "안녕하세요", ["annyonghaseyo", "anyonghaseyo"]], ["Thank you (formal)", "gamsahamnida", "감사합니다", ["kamsahamnida"]], ["Thanks (casual)", "gomawo", "고마워", ["komawo", "gomawoh"]], ["Sorry (casual)", "mianhae", "미안해", ["mianhe"]], ["I'm sorry (formal)", "joesonghamnida", "죄송합니다", ["jwesonghamnida", "choesonghamnida"]], ["I love you", "saranghae", "사랑해", ["salanghae", "saranghe"]], ["Really / for real", "jinjja", "진짜", ["jinja", "chincha"]], ["Awesome / no way!", "daebak", "대박", ["daebakk", "tebak"]], ["Oh dear / oh my", "aigo", "아이고", ["aigoo", "aygo"]], ["Fighting! (you can do it)", "hwaiting", "화이팅", ["fighting", "hwaithing"]], ["Congratulations (casual)", "chukahae", "축하해", ["chukhahae", "chukahe"]], ["Wait a moment", "jamkkanman", "잠깐만", ["jamkanman", "chamkkanman"]], ["Yes (polite)", "ne", "네", ["nae", "ye"]]]}, {"title": "First pairs", "tier": 2, "level": 1, "items": [["I miss you", "bogo sipeo", "보고 싶어", ["bogo shipo", "bogo sipo", "bogoshipeo"]], ["Have you eaten?", "bap meogeosseo", "밥 먹었어", ["bap mogosso", "bab meogeosseo"]], ["Good night / sleep well", "jal ja", "잘 자", ["jal jah", "chal ja"]], ["Bye (to someone leaving)", "jal ga", "잘 가", ["jal ka"]], ["I'm hungry", "na baegopa", "나 배고파", ["na begopa"]], ["So pretty", "neomu yeppeo", "너무 예뻐", ["nomu yeppo", "neomu yepo"]], ["Really delicious", "jinjja masisseo", "진짜 맛있어", ["jinja mashisso"]], ["Where are you going?", "eodi ga", "어디 가", ["odi ga", "eodi ka"]], ["What are you doing?", "mwo hae", "뭐 해", ["mwo he", "mo hae"]], ["What's wrong?", "wae geurae", "왜 그래", ["we kurae", "wae gurae"]], ["I'm tired", "na pigonhae", "나 피곤해", ["na pigonhe"]], ["Let's go together", "gachi gaja", "같이 가자", ["kachi kaja", "gati gaja"]], ["Let's go home", "jibe gaja", "집에 가자", ["jibeh gaja", "chibe gaja"]], ["Eat a lot", "mani meogeo", "많이 먹어", ["mani mogo", "manhi meogeo"]]]}, {"title": "First sentences", "tier": 3, "level": 1, "items": [["I like you", "na neo joahae", "나 너 좋아해", ["na no joahae", "na neo joahe"], "na (I) + neo (you) + joahae (like). Korean puts the verb last: \"I you like\"."], ["Let's eat together", "gachi bap meokja", "같이 밥 먹자", ["kachi bap mokja"], "gachi (together) + bap (meal) + meokja (let's eat). The -ja ending turns a verb into \"let's...\"."], ["What are you doing today?", "oneul mwo hae", "오늘 뭐 해", ["onul mwo hae"], "oneul (today) + mwo (what) + hae (do). Time comes first, the verb last."], ["I really miss you", "jinjja bogo sipeo", "진짜 보고 싶어", ["jinja bogo shipo"], "jinjja (really) + bogo sipeo (want to see you). Literally \"really want to see\", which is how Koreans say \"miss you\"."], ["See you tomorrow", "naeil tto bwa", "내일 또 봐", ["naeil to bwa", "neil tto bwa"], "naeil (tomorrow) + tto (again) + bwa (see). Literally \"tomorrow again see\"."], ["I'm so tired", "na neomu pigonhae", "나 너무 피곤해", ["na nomu pigonhae"], "na (I) + neomu (so) + pigonhae (tired). The describing word goes last, like a verb."], ["Where are you now?", "neo jigeum eodiya", "너 지금 어디야", ["no jigum odiya"], "neo (you) + jigeum (now) + eodiya (where are you). -ya on the end means \"is it\" in casual speech."], ["Let's go to our place", "uri jibe gaja", "우리 집에 가자", ["uri jibeh gaja"], "uri (our) + jibe (to home) + gaja (let's go). Koreans say \"our home\" even for \"my home\"."], ["Let's go eat", "bap meogeureo gaja", "밥 먹으러 가자", ["bap mogeuro gaja"], "bap meogeureo (to eat a meal) + gaja (let's go). -reo means \"in order to\"."], ["This is really delicious", "igeo jinjja masisseo", "이거 진짜 맛있어", ["igo jinja mashisso"], "igeo (this) + jinjja (really) + masisseo (delicious). The thing first, the description last."]]}, {"title": "Questions and little words", "tier": 1, "level": 1, "items": [["What", "mwo", "뭐", ["mwoh", "mo"]], ["Where", "eodi", "어디", ["odi"]], ["Who", "nugu", "누구", ["noogoo"]], ["Why", "wae", "왜", ["we", "way"]], ["When", "eonje", "언제", ["onje", "eonjeh"]], ["How", "eotteoke", "어떻게", ["ottoke", "eottoke", "otteoke"]], ["How much", "eolma", "얼마", ["olma"]], ["And", "geurigo", "그리고", ["kurigo", "geuligo"]], ["But", "geureonde", "그런데", ["kurunde", "geuronde"]], ["So / therefore", "geuraeseo", "그래서", ["kuraeso", "geuraeso"]], ["So / too (very)", "neomu", "너무", ["nomu", "nuhmu"]], ["Really", "jeongmal", "정말", ["jongmal", "cheongmal"]], ["Together", "gachi", "같이", ["kachi", "gati"]], ["Again", "tto", "또", ["to", "ddo"]], ["This (thing)", "igeo", "이거", ["igo", "eegeo"]]]}, {"title": "Action words", "tier": 1, "level": 1, "items": [["To go", "gada", "가다", ["kada"]], ["To come", "oda", "오다", []], ["To eat", "meokda", "먹다", ["mokda", "meokta"]], ["To drink", "masida", "마시다", ["mashida"]], ["To sleep", "jada", "자다", ["chada"]], ["To see / watch", "boda", "보다", ["poda"]], ["To do", "hada", "하다", []], ["To know", "alda", "알다", ["alta"]], ["To not know", "moreuda", "모르다", ["moruda", "moleuda"]], ["To wait", "gidarida", "기다리다", ["kidarida", "gidalida"]], ["To meet", "mannada", "만나다", ["manada"]], ["To like", "joahada", "좋아하다", ["choahada", "johahada"]], ["To cry", "ulda", "울다", ["ulta"]], ["To laugh / smile", "utda", "웃다", ["utta", "ootda"]]]}, {"title": "More pairs", "tier": 2, "level": 1, "items": [["I love you too", "nado saranghae", "나도 사랑해", ["nado saranghe"]], ["Take care / be well", "jal jinae", "잘 지내", ["jal jine", "chal jinae"]], ["Come quickly", "ppalli wa", "빨리 와", ["palli wa", "bbali wa"]], ["Wait for me", "gidaryeo jwo", "기다려 줘", ["kidaryo jwo", "gidaryeo jweo"]], ["I don't know", "na molla", "나 몰라", ["na mola"]], ["I know", "na ara", "나 알아", ["na arra", "na ala"]], ["Don't cry", "ulji ma", "울지 마", ["ulji mah", "ulchi ma"]], ["Don't go", "gaji ma", "가지 마", ["kaji ma"]], ["See you again", "tto manna", "또 만나", ["to manna", "tto mana"]], ["Let's watch a movie", "yeonghwa boja", "영화 보자", ["yonghwa boja"]], ["Want some coffee?", "keopi masillae", "커피 마실래", ["kopi mashillae", "coffee masillae"]], ["So funny", "jinjja utgyeo", "진짜 웃겨", ["jinja utgyo"]], ["Does it hurt a lot?", "mani apa", "많이 아파", ["manhi apa"]], ["Thank you so much", "jeongmal gomawo", "정말 고마워", ["jongmal gomawo"]]]}, {"title": "Everyday sentences", "tier": 3, "level": 1, "items": [["I'll wait for you", "na neo gidarilge", "나 너 기다릴게", ["na no kidarilge"], "na (I) + neo (you) + gidarilge (will wait). The -lge ending is a promise: \"I'll do it\"."], ["I don't really know", "na jal molla", "나 잘 몰라", ["na jal mola"], "na (I) + jal (well) + molla (don't know). jal goes right before the verb."], ["Let's meet again", "uri tto mannaja", "우리 또 만나자", ["uri to mannaja"], "uri (we) + tto (again) + mannaja (let's meet). -ja again means \"let's\"."], ["Let's watch a movie together", "gachi yeonghwa boja", "같이 영화 보자", ["kachi yonghwa boja"], "gachi (together) + yeonghwa (movie) + boja (let's watch). The object comes before the verb."], ["Give me some water", "mul jom jwo", "물 좀 줘", ["mul jom jweo", "mool jom jwo"], "mul (water) + jom (please) + jwo (give me). jom softens a request, like \"a bit\"."], ["You're really pretty", "neo jinjja yeppeo", "너 진짜 예뻐", ["no jinja yeppo"], "neo (you) + jinjja (really) + yeppeo (pretty). No word for \"are\" is needed."], ["You're so cool", "neo jeongmal meosisseo", "너 정말 멋있어", ["no jongmal mositsso"], "neo (you) + jeongmal (really) + meosisseo (cool). The describing word goes last."], ["Why are you crying again?", "wae tto ureo", "왜 또 울어", ["we to ureo", "wae to ulo"], "wae (why) + tto (again) + ureo (cry). Question words like wae usually come early."], ["I'm busy right now", "na jigeum bappa", "나 지금 바빠", ["na jigum bapa"], "na (I) + jigeum (now) + bappa (busy). Time words sit before the verb."], ["Let's go home together", "jibe gachi gaja", "집에 같이 가자", ["jibe kachi kaja"], "jibe (to home) + gachi (together) + gaja (let's go). The verb always comes last."]]}, {"title": "Longer sentences", "tier": 4, "level": 1, "items": [["I really love you", "na neo jeongmal saranghae", "나 너 정말 사랑해", ["na no jongmal saranghae"], "na (I) + neo (you) + jeongmal (really) + saranghae (love). \"Really\" goes right before the verb."], ["Let's eat together today", "oneul gachi bap meokja", "오늘 같이 밥 먹자", ["onul kachi bap mokja"], "oneul (today) + gachi (together) + bap meokja (let's eat). When, then how, then what you do."], ["Let's meet again tomorrow", "naeil uri tto mannaja", "내일 우리 또 만나자", ["naeil uri to mannaja"], "naeil (tomorrow) + uri (we) + tto mannaja (meet again). Time words often go first."], ["I really miss you", "na neo jinjja bogo sipeo", "나 너 진짜 보고 싶어", ["na no jinja bogo shipo"], "na (I) + neo (you) + jinjja (really) + bogo sipeo (want to see). The person you miss comes before the verb."], ["What are you doing today?", "neo oneul mwo hae", "너 오늘 뭐 해", ["no onul mwo hae"], "neo (you) + oneul (today) + mwo hae (what doing). Who, when, then the question."], ["Let's watch a movie together", "uri gachi yeonghwa boja", "우리 같이 영화 보자", ["uri kachi yonghwa boja"], "uri (we) + gachi (together) + yeonghwa boja (let's watch a movie)."], ["I want to go home now", "jigeum jibe gago sipeo", "지금 집에 가고 싶어", ["jigum jibe kago shipo"], "jigeum (now) + jibe (home) + gago sipeo (want to go). -go sipeo after a verb means \"want to\"."], ["I can't live without you", "na neo eopsi mot sara", "나 너 없이 못 살아", ["na no opsi mot sara"], "na (I) + neo eopsi (without you) + mot sara (can't live). \"Without\" comes after the person, and mot goes right before the verb."], ["I'm so tired today", "na oneul neomu pigonhae", "나 오늘 너무 피곤해", ["na onul nomu pigonhae"], "na (I) + oneul (today) + neomu pigonhae (so tired)."], ["Did you eat today?", "neo oneul bap meogeosseo", "너 오늘 밥 먹었어", ["no onul bap mogosso"], "neo (you) + oneul (today) + bap meogeosseo (ate a meal). A rising voice at the end makes it a question."]]}, {"title": "Drama words", "tier": 1, "level": 2, "items": [["Secret", "bimil", "비밀", ["bimeel"]], ["Promise", "yaksok", "약속", ["yakssok"]], ["Fate / destiny", "unmyeong", "운명", ["unmyung", "unmyong"]], ["Memory", "gieok", "기억", ["giok", "kiok"]], ["Dream", "kkum", "꿈", ["kum", "ggum"]], ["Marriage", "gyeolhon", "결혼", ["kyulhon", "gyulhon", "kyolhon"]], ["Revenge", "boksu", "복수", ["bogsu"]], ["First love", "cheotsarang", "첫사랑", ["chotsarang", "cheot sarang"]], ["One-sided love / crush", "jjaksarang", "짝사랑", ["jaksarang", "jjak sarang"]], ["Confession (of love)", "gobaek", "고백", ["gobek", "kobaek"]], ["Jealousy", "jiltu", "질투", ["chiltu"]], ["Chaebol (super-rich family)", "jaebeol", "재벌", ["jaebol", "chaebol"]], ["Chairman", "hoejangnim", "회장님", ["hwejangnim", "hoejangnim"]], ["Junior (at school or work)", "hubae", "후배", ["hoobae"]]]}, {"title": "Drama reactions", "tier": 1, "level": 2, "items": [["Stop it", "geumanhae", "그만해", ["kumanhae", "geumanhe"]], ["Forget it / enough", "dwaesseo", "됐어", ["dwesso", "dwaesso"]], ["Lie / liar!", "geojitmal", "거짓말", ["kojitmal", "geojinmal"]], ["What?! (shock)", "heol", "헐", ["hul", "hol"]], ["No way / surely not", "seolma", "설마", ["solma"]], ["Please (begging)", "jebal", "제발", ["chebal"]], ["Be careful", "josimhae", "조심해", ["joshimhae", "josimhe"]], ["Are you crazy?", "michyeosseo", "미쳤어", ["michyosso", "michyeoss"]], ["What do I do?", "eotteokae", "어떡해", ["ottokae", "eotteokhae", "ottoke"]], ["Promise me", "yaksokae", "약속해", ["yaksokhae"]], ["Believe me / trust me", "mideo", "믿어", ["mido"]], ["Let's break up", "heeojija", "헤어지자", ["heojija", "heeojija"]], ["Let's go out (date)", "sagwija", "사귀자", ["sakwija"]], ["What on earth", "daeche", "대체", ["daechae", "taeche"]]]}, {"title": "Drama pairs", "tier": 2, "level": 2, "items": [["I missed you", "bogo sipeosseo", "보고 싶었어", ["bogo shipeosso", "bogo siposso"]], ["Have you been well?", "jal jinaesseo", "잘 지냈어", ["jal jinesso"]], ["Don't lie", "geojitmalhaji ma", "거짓말하지 마", ["kojitmalhaji ma", "geojinmalhaji ma"]], ["Look at me", "nal bwa", "날 봐", ["nal bwah"]], ["Believe me, please", "mideo jwo", "믿어 줘", ["mido jwo"]], ["Please save me", "sallyeo juseyo", "살려 주세요", ["sallyo juseyo", "salryeo juseyo"]], ["What's going on?", "museun iriya", "무슨 일이야", ["musun iriya", "museun iliya"]], ["Let's date (go out with me)", "narang sagwija", "나랑 사귀자", ["narang sakwija"]], ["We're meant to be", "uri unmyeongiya", "우리 운명이야", ["uri unmyungiya"]], ["Pull yourself together", "jeongsin charyeo", "정신 차려", ["jongshin charyo"]], ["I'll take responsibility", "naega chaegimjilge", "내가 책임질게", ["naega chaekimjilge"]], ["It was love at first sight", "cheonnune banhaesseo", "첫눈에 반했어", ["cheotnune banhaesso", "chonnune banhaesso"]], ["Let's start again", "dasi sijakaja", "다시 시작하자", ["dashi sijakhaja"]], ["Because of you", "neo ttaemune", "너 때문에", ["no ttaemune", "neo taemune"]], ["It's our secret", "uri bimiriya", "우리 비밀이야", ["uri bimiliya"]]]}, {"title": "Drama sentences", "tier": 3, "level": 2, "items": [["Listen to me", "nae mal deureo", "내 말 들어", ["nae mal duro"], "nae mal (my words) + deureo (listen). Literally \"my words listen\", object before the verb."], ["Look at me (for a second)", "na jom bwa", "나 좀 봐", ["na jom bwah"], "na (me) + jom (please) + bwa (look). jom makes a command softer."], ["I don't remember", "gieok an na", "기억 안 나", ["giok an na"], "gieok (memory) + an na (doesn't come out). Literally \"the memory doesn't come\". an goes right before the verb."], ["Do you like me?", "neo na joahae", "너 나 좋아해", ["no na joahae"], "neo (you) + na (me) + joahae (like). Same words as a statement, a rising voice makes it a question."], ["What happened?", "eotteoke doen geoya", "어떻게 된 거야", ["ottoke dwen goya"], "eotteoke (how) + doen geoya (did it become). A very common drama line."], ["You're really crazy", "neo jinjja michyeosseo", "너 진짜 미쳤어", ["no jinja michyosso"], "neo (you) + jinjja (really) + michyeosseo (crazy). The describing word comes last."], ["I'm on your side", "nan ne pyeoniya", "난 네 편이야", ["nan ni pyeoniya", "nan ne pyoniya"], "nan (as for me) + ne (your) + pyeoniya (side). ne is often pronounced \"ni\" so it isn't confused with \"my\"."], ["Will you marry me?", "narang gyeolhonhae jullae", "나랑 결혼해 줄래", ["narang kyulhonhae jullae"], "narang (with me) + gyeolhonhae (marry) + jullae (will you?). jullae asks someone to do something for you."], ["Let's just break up", "uri geuman heeojija", "우리 그만 헤어지자", ["uri kuman heojija"], "uri (we) + geuman (just / stop) + heeojija (let's break up)."], ["Never come back", "dasineun oji ma", "다시는 오지 마", ["dashineun oji ma"], "dasineun (ever again) + oji ma (don't come). -ji ma after a verb means \"don't\"."], ["Keep your promise, okay?", "yaksok kkok jikyeo", "약속 꼭 지켜", ["yaksok kok jikyo"], "yaksok (promise) + kkok (for sure) + jikyeo (keep). kkok goes right before the verb."], ["This is our secret", "igeon uri bimiriya", "이건 우리 비밀이야", ["igon uri bimiliya"], "igeon (this) + uri (our) + bimiriya (secret). -n on igeon marks the topic: \"as for this\"."], ["I trust you", "na neo mideo", "나 너 믿어", ["na no mido"], "na (I) + neo (you) + mideo (trust). I, you, verb."]]}, {"title": "Food and going out", "tier": 1, "level": 2, "items": [["Ramen (instant noodles)", "ramyeon", "라면", ["ramyun", "ramen", "lamyeon"]], ["Fried chicken", "chikin", "치킨", ["chicken", "chikeen"]], ["Beer", "maekju", "맥주", ["mekju"]], ["Soju", "soju", "소주", ["sojoo"]], ["Alcohol / a drink", "sul", "술", ["sool"]], ["Kimchi", "gimchi", "김치", ["kimchi"]], ["Spicy rice cakes", "tteokbokki", "떡볶이", ["ddeokbokki", "topokki", "tteokbokgi"]], ["Coffee", "keopi", "커피", ["coffee", "kopi"]], ["Café", "kape", "카페", ["cafe", "kafe"]], ["Cheers!", "geonbae", "건배", ["kunbae", "gunbae", "geonbe"]], ["I'm full", "baebulleo", "배불러", ["baebulo", "baebureo"]], ["Spicy", "maewo", "매워", ["maeweo", "mewo"]], ["The bill / paying", "gyesan", "계산", ["kyesan"]], ["Great food spot", "matjip", "맛집", ["matjib", "mat jip"]]]}, {"title": "Food pairs", "tier": 2, "level": 2, "items": [["Thanks for the food (before eating)", "jal meokgetseumnida", "잘 먹겠습니다", ["jal mokgetsumnida", "jal meokgesseumnida"]], ["Thanks for the meal (after eating)", "jal meogeotseumnida", "잘 먹었습니다", ["jal mogotsumnida", "jal meogeosseumnida"]], ["Enjoy your meal", "masitge deuseyo", "맛있게 드세요", ["mashitge duseyo"]], ["Let's have a drink", "hanjan haja", "한잔 하자", ["han jan haja"]], ["Let's eat fried chicken", "chikin meokja", "치킨 먹자", ["chicken mokja"]], ["Want some ramen?", "ramyeon meogeullae", "라면 먹을래", ["ramyun mogeullae"]], ["Too spicy", "neomu maewo", "너무 매워", ["nomu maewo"]], ["I'm so full", "jinjja baebulleo", "진짜 배불러", ["jinja baebulo"]], ["The bill, please", "gyesanhae juseyo", "계산해 주세요", ["kyesanhae juseyo"]], ["Water, please", "mul juseyo", "물 주세요", ["mool juseyo"]], ["Kimchi, please", "gimchi juseyo", "김치 주세요", ["kimchi juseyo"]], ["Let's drink coffee", "keopi masija", "커피 마시자", ["coffee mashija"]], ["A glass of soju", "soju hanjan", "소주 한잔", ["soju han jan"]], ["Let's go to a great restaurant", "matjip gaja", "맛집 가자", ["matjib kaja"]]]}, {"title": "Food sentences", "tier": 3, "level": 2, "items": [["Want to come in for ramen?", "ramyeon meokgo gallae", "라면 먹고 갈래", ["ramyun mokgo kallae"], "ramyeon meokgo (eat ramen and) + gallae (then go?). A famous movie line that really means \"do you want to come in?\"."], ["Let's have a drink today", "oneul hanjan haja", "오늘 한잔 하자", ["onul han jan haja"], "oneul (today) + hanjan haja (let's have a drink). Time first, verb last."], ["Let's eat chicken together", "gachi chikin meokja", "같이 치킨 먹자", ["kachi chicken mokja"], "gachi (together) + chikin (chicken) + meokja (let's eat)."], ["This is too spicy", "igeo neomu maewo", "이거 너무 매워", ["igo nomu maewo"], "igeo (this) + neomu (too) + maewo (spicy). The thing, then how much, then the description."], ["I'm really full", "na jinjja baebulleo", "나 진짜 배불러", ["na jinja baebulo"], "na (I) + jinjja (really) + baebulleo (full)."], ["Some water, please", "mul jom juseyo", "물 좀 주세요", ["mool jom juseyo"], "mul (water) + jom (a bit) + juseyo (please). jom makes it extra polite."], ["The bill here, please", "yeogi gyesanhae juseyo", "여기 계산해 주세요", ["yogi kyesanhae juseyo"], "yeogi (here) + gyesanhae juseyo (the bill please). Koreans often start with yeogi to get attention."], ["Let's go to a great restaurant", "uri matjip gaja", "우리 맛집 가자", ["uri matjib kaja"], "uri (we) + matjip (great food spot) + gaja (let's go)."], ["My treat today", "oneul naega salge", "오늘 내가 살게", ["onul naega salkke"], "oneul (today) + naega (I) + salge (will buy). The -lge ending is a promise."], ["Want to grab a coffee?", "keopi hanjan hallae", "커피 한잔 할래", ["coffee han jan hallae"], "keopi hanjan (a cup of coffee) + hallae (want to?). -llae asks what someone wants to do."]]}, {"title": "Daily life words", "tier": 1, "level": 2, "items": [["To wake up / get up", "ireonada", "일어나다", ["ileonada", "ironada"]], ["To be late", "neutda", "늦다", ["nutda", "neutta"]], ["Quickly", "ppalli", "빨리", ["palli", "bbali"]], ["Slowly", "cheoncheonhi", "천천히", ["chonchoni", "cheoncheoni"]], ["To be busy", "bappeuda", "바쁘다", ["bappuda", "bapeuda"]], ["Going to work", "chulgeun", "출근", ["chulgun"]], ["Leaving work", "toegeun", "퇴근", ["twegeun", "toegun"]], ["Contact (keep in touch)", "yeollak", "연락", ["yonrak", "yeonlak", "yeonrak"]], ["Text message", "munja", "문자", ["moonja"]], ["Weekend", "jumal", "주말", ["chumal"]], ["Morning / breakfast", "achim", "아침", ["ahchim"]], ["Evening / dinner", "jeonyeok", "저녁", ["jonyok", "jeonyok"]], ["A long time (since)", "oraenman", "오랜만", ["oraenmahn", "orenman"]], ["Weather", "nalssi", "날씨", ["nalsi", "nalshi"]]]}, {"title": "Daily life pairs", "tier": 2, "level": 2, "items": [["Get up quickly", "ppalli ireona", "빨리 일어나", ["palli irona"]], ["I'm late", "na neujeosseo", "나 늦었어", ["na nujosso", "na neujeosso"]], ["Take your time", "cheoncheonhi hae", "천천히 해", ["chonchoni hae"]], ["Call or text me", "yeollakae jwo", "연락해 줘", ["yeonrakhae jwo", "yollakae jwo"]], ["Send a text", "munja bonae", "문자 보내", ["moonja bone"]], ["Long time no see", "jeongmal oraenmaniya", "정말 오랜만이야", ["jongmal oraenmaniya"]], ["I'm leaving work now", "ije toegeunhae", "이제 퇴근해", ["ije twegeunhae"]], ["At work already?", "beolsseo chulgeunhaesseo", "벌써 출근했어", ["bolsso chulgunhaesso"]], ["Nice weather", "nalssi jota", "날씨 좋다", ["nalsi jota", "nalssi joda"]], ["Good morning", "joeun achim", "좋은 아침", ["choeun achim", "joeun ahchim"]], ["Let's have dinner", "jeonyeok meokja", "저녁 먹자", ["jonyok mokja"]], ["Get home safe", "josimhi ga", "조심히 가", ["joshimhi ga"]], ["Coming now / I'm off now", "jigeum ga", "지금 가", ["jigum ga"]], ["I'm a bit busy", "jom bappa", "좀 바빠", ["jom bapa"]]]}, {"title": "Longer drama and daily sentences", "tier": 4, "level": 2, "items": [["A bottle of soju, please", "soju han byeong juseyo", "소주 한 병 주세요", ["soju han byong juseyo"], "soju + han byeong (one bottle) + juseyo (please). Counting goes after the thing: \"soju, one bottle\"."], ["Have a good weekend", "ibeon jumal jal bonae", "이번 주말 잘 보내", ["ibon jumal jal bone"], "ibeon jumal (this weekend) + jal bonae (spend it well)."], ["You're driving me crazy", "na neo ttaemune michigesseo", "나 너 때문에 미치겠어", ["na no ttaemune michigesso"], "na (I) + neo ttaemune (because of you) + michigesseo (going crazy). The reason comes before the verb."], ["Stay with me", "narang gachi isseo jwo", "나랑 같이 있어 줘", ["narang kachi isso jwo"], "narang gachi (together with me) + isseo jwo (please stay)."], ["I'll take you home", "naega jibe deryeoda julge", "내가 집에 데려다 줄게", ["naega jibe deryoda julge"], "naega (I) + jibe (home) + deryeoda julge (will take you). julge offers to do it for someone."], ["Don't ever leave me again", "dasineun na tteonaji ma", "다시는 나 떠나지 마", ["dashineun na ttonaji ma"], "dasineun (ever again) + na (me) + tteonaji ma (don't leave)."], ["Let's start again from the beginning", "uri cheoeumbuteo dasi sijakaja", "우리 처음부터 다시 시작하자", ["uri choeumbuto dashi sijakhaja"], "uri (we) + cheoeumbuteo (from the start) + dasi sijakaja (let's start again). -buteo means \"from\"."], ["I can't do it without you", "neo eopseumyeon an dwae", "너 없으면 안 돼", ["no opsumyon an dwae"], "neo eopseumyeon (if you're not here) + an dwae (it doesn't work). The \"if\" part comes first."], ["I have something to tell you", "na neohante hal mal isseo", "나 너한테 할 말 있어", ["na nohante hal mal isso"], "na (I) + neohante (to you) + hal mal (something to say) + isseo (have)."], ["Call me if anything happens", "museun il isseumyeon yeollakae", "무슨 일 있으면 연락해", ["musun il issumyon yeonrakhae"], "museun il isseumyeon (if anything happens) + yeollakae (contact me). The \"if\" part goes first."], ["I have to get up early tomorrow", "naeil achime iljjik ireonaya dwae", "내일 아침에 일찍 일어나야 돼", ["naeil achime iljik ironaya dwae"], "naeil achime (tomorrow morning) + iljjik (early) + ireonaya dwae (have to get up). -ya dwae means \"must\"."], ["The weather is really nice today", "oneul nalssi jinjja jota", "오늘 날씨 진짜 좋다", ["onul nalsi jinja jota"], "oneul (today) + nalssi (weather) + jinjja jota (really good)."], ["I was late for work today", "na oneul hoesae neujeosseo", "나 오늘 회사에 늦었어", ["na onul hwesae nujosso"], "na (I) + oneul (today) + hoesae (to work) + neujeosseo (was late). -e marks where."]]}];
+const WB_ALL = {"bogo sipeo": "보고|bogo|to see|보다; 싶어|sipeo|want (casual)", "bap meogeosseo": "밥|bap|meal|밥; 먹었어|meogeosseo|ate (casual)|먹다", "jal ja": "잘|jal|well; 자|ja|sleep (casual)|자다", "jal ga": "잘|jal|well; 가|ga|go (casual)|가다", "na baegopa": "나|na|I|나; 배고파|baegopa|hungry|배고파", "neomu yeppeo": "너무|neomu|so / too|너무; 예뻐|yeppeo|pretty|예뻐", "jinjja masisseo": "진짜|jinjja|really|진짜; 맛있어|masisseo|delicious|맛있어", "eodi ga": "어디|eodi|where|어디; 가|ga|go (casual)|가다", "mwo hae": "뭐|mwo|what|뭐; 해|hae|do (casual)|하다", "wae geurae": "왜|wae|why|왜; 그래|geurae|(are you) like that", "na pigonhae": "나|na|I|나; 피곤해|pigonhae|tired|피곤해", "gachi gaja": "같이|gachi|together|같이; 가자|gaja|let's go|가다", "jibe gaja": "집에|jibe|to home|집; 가자|gaja|let's go|가다", "mani meogeo": "많이|mani|a lot; 먹어|meogeo|eat (casual)|먹다", "na neo joahae": "나|na|I|나; 너|neo|you|너; 좋아해|joahae|like|좋아하다", "gachi bap meokja": "같이|gachi|together|같이; 밥|bap|meal|밥; 먹자|meokja|let's eat|먹다", "oneul mwo hae": "오늘|oneul|today|오늘; 뭐|mwo|what|뭐; 해|hae|do|하다", "jinjja bogo sipeo": "진짜|jinjja|really|진짜; 보고|bogo|to see|보다; 싶어|sipeo|want", "naeil tto bwa": "내일|naeil|tomorrow|내일; 또|tto|again|또; 봐|bwa|see|보다", "na neomu pigonhae": "나|na|I|나; 너무|neomu|so|너무; 피곤해|pigonhae|tired|피곤해", "neo jigeum eodiya": "너|neo|you|너; 지금|jigeum|now|지금; 어디야|eodiya|where (are you)|어디", "uri jibe gaja": "우리|uri|our|우리; 집에|jibe|to home|집; 가자|gaja|let's go|가다", "bap meogeureo gaja": "밥|bap|meal|밥; 먹으러|meogeureo|to eat|먹다; 가자|gaja|let's go|가다", "igeo jinjja masisseo": "이거|igeo|this|이거; 진짜|jinjja|really|진짜; 맛있어|masisseo|delicious|맛있어", "nado saranghae": "나도|nado|me too|나; 사랑해|saranghae|love you|사랑해", "jal jinae": "잘|jal|well; 지내|jinae|get on / live (casual)", "ppalli wa": "빨리|ppalli|quickly; 와|wa|come (casual)|오다", "gidaryeo jwo": "기다려|gidaryeo|wait|기다리다; 줘|jwo|(do it) for me", "na molla": "나|na|I|나; 몰라|molla|don't know (casual)|모르다", "na ara": "나|na|I|나; 알아|ara|know (casual)|알다", "ulji ma": "울지|ulji|cry|울다; 마|ma|don't", "gaji ma": "가지|gaji|go|가다; 마|ma|don't", "tto manna": "또|tto|again|또; 만나|manna|meet (casual)|만나다", "yeonghwa boja": "영화|yeonghwa|movie; 보자|boja|let's watch|보다", "keopi masillae": "커피|keopi|coffee; 마실래|masillae|want to drink?|마시다", "jinjja utgyeo": "진짜|jinjja|really|진짜; 웃겨|utgyeo|funny (makes me laugh)|웃다", "mani apa": "많이|mani|a lot; 아파|apa|hurt|아파", "jeongmal gomawo": "정말|jeongmal|really|정말; 고마워|gomawo|thanks|고마워", "na neo gidarilge": "나|na|I|나; 너|neo|you|너; 기다릴게|gidarilge|will wait|기다리다", "na jal molla": "나|na|I|나; 잘|jal|well; 몰라|molla|don't know|모르다", "uri tto mannaja": "우리|uri|we|우리; 또|tto|again|또; 만나자|mannaja|let's meet|만나다", "gachi yeonghwa boja": "같이|gachi|together|같이; 영화|yeonghwa|movie; 보자|boja|let's watch|보다", "mul jom jwo": "물|mul|water|물; 좀|jom|a bit / please; 줘|jwo|give (me)", "neo jinjja yeppeo": "너|neo|you|너; 진짜|jinjja|really|진짜; 예뻐|yeppeo|pretty|예뻐", "neo jeongmal meosisseo": "너|neo|you|너; 정말|jeongmal|really|정말; 멋있어|meosisseo|cool|멋있어", "wae tto ureo": "왜|wae|why|왜; 또|tto|again|또; 울어|ureo|cry (casual)|울다", "na jigeum bappa": "나|na|I|나; 지금|jigeum|now|지금; 바빠|bappa|busy|바빠", "jibe gachi gaja": "집에|jibe|to home|집; 같이|gachi|together|같이; 가자|gaja|let's go|가다", "na neo jeongmal saranghae": "나|na|I|나; 너|neo|you|너; 정말|jeongmal|really|정말; 사랑해|saranghae|love|사랑해", "oneul gachi bap meokja": "오늘|oneul|today|오늘; 같이|gachi|together|같이; 밥|bap|meal|밥; 먹자|meokja|let's eat|먹다", "naeil uri tto mannaja": "내일|naeil|tomorrow|내일; 우리|uri|we|우리; 또|tto|again|또; 만나자|mannaja|let's meet|만나다", "na neo jinjja bogo sipeo": "나|na|I|나; 너|neo|you|너; 진짜|jinjja|really|진짜; 보고|bogo|to see|보다; 싶어|sipeo|want", "neo oneul mwo hae": "너|neo|you|너; 오늘|oneul|today|오늘; 뭐|mwo|what|뭐; 해|hae|do|하다", "uri gachi yeonghwa boja": "우리|uri|we|우리; 같이|gachi|together|같이; 영화|yeonghwa|movie; 보자|boja|let's watch|보다", "jigeum jibe gago sipeo": "지금|jigeum|now|지금; 집에|jibe|to home|집; 가고|gago|go|가다; 싶어|sipeo|want", "na neo eopsi mot sara": "나|na|I|나; 너|neo|you|너; 없이|eopsi|without; 못|mot|can't; 살아|sara|live", "na oneul neomu pigonhae": "나|na|I|나; 오늘|oneul|today|오늘; 너무|neomu|so|너무; 피곤해|pigonhae|tired|피곤해", "neo oneul bap meogeosseo": "너|neo|you|너; 오늘|oneul|today|오늘; 밥|bap|meal|밥; 먹었어|meogeosseo|ate|먹다", "bogo sipeosseo": "보고|bogo|to see|보다; 싶었어|sipeosseo|wanted (past)", "jal jinaesseo": "잘|jal|well; 지냈어|jinaesseo|got on (past)", "geojitmalhaji ma": "거짓말하지|geojitmalhaji|lie|거짓말; 마|ma|don't", "nal bwa": "날|nal|me|나; 봐|bwa|look|보다", "mideo jwo": "믿어|mideo|believe|믿어; 줘|jwo|(do it) for me", "sallyeo juseyo": "살려|sallyeo|save; 주세요|juseyo|please (do for me)", "museun iriya": "무슨|museun|what kind of; 일이야|iriya|matter (is it)", "narang sagwija": "나랑|narang|with me|나; 사귀자|sagwija|let's go out|사귀자", "uri unmyeongiya": "우리|uri|we|우리; 운명이야|unmyeongiya|(it's) fate|운명", "jeongsin charyeo": "정신|jeongsin|mind / senses; 차려|charyeo|gather (casual)", "naega chaegimjilge": "내가|naega|I|나; 책임질게|chaegimjilge|will take responsibility", "cheonnune banhaesseo": "첫눈에|cheonnune|at first sight; 반했어|banhaesseo|fell for (you)", "dasi sijakaja": "다시|dasi|again; 시작하자|sijakaja|let's start", "neo ttaemune": "너|neo|you|너; 때문에|ttaemune|because of", "uri bimiriya": "우리|uri|our|우리; 비밀이야|bimiriya|(it's a) secret|비밀", "nae mal deureo": "내|nae|my|나; 말|mal|words; 들어|deureo|listen (casual)", "na jom bwa": "나|na|me|나; 좀|jom|a bit / please; 봐|bwa|look|보다", "gieok an na": "기억|gieok|memory|기억; 안|an|not; 나|na|come (to mind)", "neo na joahae": "너|neo|you|너; 나|na|me|나; 좋아해|joahae|like|좋아하다", "eotteoke doen geoya": "어떻게|eotteoke|how|어떻게; 된|doen|became; 거야|geoya|thing (is it)", "neo jinjja michyeosseo": "너|neo|you|너; 진짜|jinjja|really|진짜; 미쳤어|michyeosseo|crazy|미쳤어", "nan ne pyeoniya": "난|nan|I (as for me)|나; 네|ne|your|너; 편이야|pyeoniya|side (I am)", "narang gyeolhonhae jullae": "나랑|narang|with me|나; 결혼해|gyeolhonhae|marry|결혼; 줄래|jullae|will you (for me)?", "uri geuman heeojija": "우리|uri|we|우리; 그만|geuman|stop / just; 헤어지자|heeojija|let's break up|헤어지자", "dasineun oji ma": "다시는|dasineun|ever again; 오지|oji|come|오다; 마|ma|don't", "yaksok kkok jikyeo": "약속|yaksok|promise|약속; 꼭|kkok|for sure; 지켜|jikyeo|keep", "igeon uri bimiriya": "이건|igeon|this (one)|이거; 우리|uri|our|우리; 비밀이야|bimiriya|secret (it is)|비밀", "na neo mideo": "나|na|I|나; 너|neo|you|너; 믿어|mideo|trust|믿어", "jal meokgetseumnida": "잘|jal|well; 먹겠습니다|meokgetseumnida|will eat (polite)|먹다", "jal meogeotseumnida": "잘|jal|well; 먹었습니다|meogeotseumnida|ate (polite)|먹다", "masitge deuseyo": "맛있게|masitge|deliciously; 드세요|deuseyo|eat (polite)", "hanjan haja": "한잔|hanjan|a glass / a drink; 하자|haja|let's do|하다", "chikin meokja": "치킨|chikin|fried chicken|치킨; 먹자|meokja|let's eat|먹다", "ramyeon meogeullae": "라면|ramyeon|ramen|라면; 먹을래|meogeullae|want to eat?|먹다", "neomu maewo": "너무|neomu|too|너무; 매워|maewo|spicy|매워", "jinjja baebulleo": "진짜|jinjja|really|진짜; 배불러|baebulleo|full|배불러", "gyesanhae juseyo": "계산해|gyesanhae|pay / calculate|계산; 주세요|juseyo|please", "mul juseyo": "물|mul|water|물; 주세요|juseyo|please", "gimchi juseyo": "김치|gimchi|kimchi|김치; 주세요|juseyo|please", "keopi masija": "커피|keopi|coffee|커피; 마시자|masija|let's drink|마시다", "soju hanjan": "소주|soju|soju|소주; 한잔|hanjan|a glass", "matjip gaja": "맛집|matjip|great food spot|맛집; 가자|gaja|let's go|가다", "ramyeon meokgo gallae": "라면|ramyeon|ramen|라면; 먹고|meokgo|eat and|먹다; 갈래|gallae|will you go?", "oneul hanjan haja": "오늘|oneul|today|오늘; 한잔|hanjan|a drink; 하자|haja|let's do|하다", "gachi chikin meokja": "같이|gachi|together|같이; 치킨|chikin|fried chicken|치킨; 먹자|meokja|let's eat|먹다", "igeo neomu maewo": "이거|igeo|this|이거; 너무|neomu|too|너무; 매워|maewo|spicy|매워", "na jinjja baebulleo": "나|na|I|나; 진짜|jinjja|really|진짜; 배불러|baebulleo|full|배불러", "mul jom juseyo": "물|mul|water|물; 좀|jom|a bit / please; 주세요|juseyo|please", "yeogi gyesanhae juseyo": "여기|yeogi|here; 계산해|gyesanhae|pay|계산; 주세요|juseyo|please", "uri matjip gaja": "우리|uri|we|우리; 맛집|matjip|great food spot|맛집; 가자|gaja|let's go|가다", "oneul naega salge": "오늘|oneul|today|오늘; 내가|naega|I|나; 살게|salge|will buy", "keopi hanjan hallae": "커피|keopi|coffee|커피; 한잔|hanjan|a cup; 할래|hallae|want to (do)?|하다", "ppalli ireona": "빨리|ppalli|quickly|빨리; 일어나|ireona|get up (casual)|일어나다", "na neujeosseo": "나|na|I|나; 늦었어|neujeosseo|late (past)|늦다", "cheoncheonhi hae": "천천히|cheoncheonhi|slowly|천천히; 해|hae|do|하다", "yeollakae jwo": "연락해|yeollakae|contact|연락; 줘|jwo|(do it) for me", "munja bonae": "문자|munja|text message|문자; 보내|bonae|send (casual)", "jeongmal oraenmaniya": "정말|jeongmal|really|정말; 오랜만이야|oraenmaniya|(it's been) a long time|오랜만", "ije toegeunhae": "이제|ije|now; 퇴근해|toegeunhae|leave work|퇴근", "beolsseo chulgeunhaesseo": "벌써|beolsseo|already; 출근했어|chulgeunhaesseo|went to work|출근", "nalssi jota": "날씨|nalssi|weather|날씨; 좋다|jota|good", "joeun achim": "좋은|joeun|good; 아침|achim|morning|아침", "jeonyeok meokja": "저녁|jeonyeok|dinner|저녁; 먹자|meokja|let's eat|먹다", "josimhi ga": "조심히|josimhi|carefully; 가|ga|go|가다", "jigeum ga": "지금|jigeum|now|지금; 가|ga|go|가다", "jom bappa": "좀|jom|a bit; 바빠|bappa|busy|바빠", "soju han byeong juseyo": "소주|soju|soju|소주; 한|han|one; 병|byeong|bottle; 주세요|juseyo|please", "ibeon jumal jal bonae": "이번|ibeon|this; 주말|jumal|weekend|주말; 잘|jal|well; 보내|bonae|spend (casual)", "na neo ttaemune michigesseo": "나|na|I|나; 너|neo|you|너; 때문에|ttaemune|because of; 미치겠어|michigesseo|will go crazy", "narang gachi isseo jwo": "나랑|narang|with me|나; 같이|gachi|together|같이; 있어|isseo|stay / be; 줘|jwo|(do it) for me", "naega jibe deryeoda julge": "내가|naega|I|나; 집에|jibe|to home|집; 데려다|deryeoda|take (someone); 줄게|julge|will (for you)", "dasineun na tteonaji ma": "다시는|dasineun|ever again; 나|na|me|나; 떠나지|tteonaji|leave; 마|ma|don't", "uri cheoeumbuteo dasi sijakaja": "우리|uri|we|우리; 처음부터|cheoeumbuteo|from the start; 다시|dasi|again; 시작하자|sijakaja|let's start", "neo eopseumyeon an dwae": "너|neo|you|너; 없으면|eopseumyeon|if not there; 안|an|not; 돼|dwae|work / okay", "na neohante hal mal isseo": "나|na|I|나; 너한테|neohante|to you|너; 할|hal|to say; 말|mal|words; 있어|isseo|have", "museun il isseumyeon yeollakae": "무슨|museun|any; 일|il|thing / matter; 있으면|isseumyeon|if there is; 연락해|yeollakae|contact (me)|연락", "naeil achime iljjik ireonaya dwae": "내일|naeil|tomorrow|내일; 아침에|achime|in the morning|아침; 일찍|iljjik|early; 일어나야|ireonaya|must get up|일어나다; 돼|dwae|(have to)", "oneul nalssi jinjja jota": "오늘|oneul|today|오늘; 날씨|nalssi|weather|날씨; 진짜|jinjja|really|진짜; 좋다|jota|good", "na oneul hoesae neujeosseo": "나|na|I|나; 오늘|oneul|today|오늘; 회사에|hoesae|to work|회사; 늦었어|neujeosseo|was late|늦다"};
+const WB_L2 = WB_ALL;
+const L1N = UNITS.findIndex(u => u.level === 2);
+
+/* ===== SETTINGS ===== */
+const QUIZ_SIZE = 10;        // questions in a normal quiz
+const REVIEW_EVERY = 5;      // every 5th quiz is a review round
+const REVIEW_SIZE = 12;      // questions in a review round
+const TO_LEARN = 2;          // right this many times (in total) = learned
+const HINT_COUNTS = false;   // does the first (hinted) answer count toward learning?
+// Phrases unlock once you've learned the single words inside them, and once you've learned
+// at least this many words overall (so long sentences don't arrive on day one).
+const MIN_LEARNED = {2: 6, 3: 14, 4: 24};
+const BIG_REVIEW = 40;       // most questions in an "all units" review
+const KEY = 'koreanQuiz.v1';
+
+/* ===== SET UP ===== */
+const ITEMS = [], BY_ID = {}, seenIds = {};
+UNITS.forEach((u, ui) => {
+  u.ids = [];
+  u.items.forEach(([en, rom, th, alts, note]) => {
+    let id = rom; seenIds[rom] = (seenIds[rom] || 0) + 1; if(seenIds[rom] > 1) id = rom + '~' + seenIds[rom];
+    const it = {id, en, rom, th, alts: alts || [], note: note || '', unit: ui, level: u.level, words: rom.trim().split(/\s+/).length};
+    ITEMS.push(it); BY_ID[id] = it; u.ids.push(id);
+  });
+});
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const tierName = t => t === 1 ? 'Single words' : t === 4 ? '4+ word sentences' : t + '-word phrases';
+
+/* ===== SAVING (two copies on the phone, so nothing gets lost) ===== */
+const fresh = () => ({items:{}, retry:[], quizzes:0, autoSpeak:true, rate:0.8, current:null, savedAt:0, myLines:[], myDict:{}});
+let state = loadLocal();
+function loadLocal(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.items) return Object.assign(fresh(), s); }catch(e){} return fresh(); }
+let dbP = null;
+function db(){
+  if(!dbP) dbP = new Promise((res, rej) => {
+    try{ const r = indexedDB.open('koreanQuiz', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }catch(e){ rej(e); }
+  });
+  return dbP;
+}
+function dbSet(v){ return db().then(d => new Promise(res => { try{ const t = d.transaction('kv','readwrite'); t.objectStore('kv').put(v,'state'); t.oncomplete = res; t.onerror = res; }catch(e){ res(); } })).catch(()=>{}); }
+function dbGet(){ return db().then(d => new Promise(res => { try{ const g = d.transaction('kv').objectStore('kv').get('state'); g.onsuccess = () => res(g.result); g.onerror = () => res(null); }catch(e){ res(null); } })).catch(()=>null); }
+function save(){
+  state.savedAt = Date.now();
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  dbSet(JSON.parse(JSON.stringify(state)));
+}
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') save(); });
+window.addEventListener('pagehide', save);
+
+function migrate(){ // older saves counted "in a row"; now we count total correct answers
+  Object.values(state.items).forEach(r => {
+    if(typeof r.correct !== 'number') r.correct = r.learned ? TO_LEARN : (r.streak || 0);
+    if(r.correct >= TO_LEARN && !r.learned) r.learned = true;
+    if(r.learned && !r.learnedAt) r.learnedAt = 1;
+  });
+}
+migrate();
+const rec = id => state.items[id];
+const ensure = id => state.items[id] || (state.items[id] = {correct:0, streak:0, learned:false, seen:0, wrong:0});
+const isLearned = id => !!(rec(id) && rec(id).learned);
+const learnedCount = () => ITEMS.filter(i => isLearned(i.id)).length;
+const L2 = i => i.level === 2;
+
+function unitStats(ui){
+  const ids = UNITS[ui].ids;
+  return {total: ids.length, learned: ids.filter(isLearned).length, started: ids.filter(id => rec(id)).length};
+}
+const unitDone = ui => { const s = unitStats(ui); return s.learned === s.total; };
+
+/* Which single words are inside each phrase */
+let SINGLE = null, TH_SINGLE = null;
+function deps(it){
+  if(it.words === 1) return [];
+  if(!it.deps){
+    if(!TH_SINGLE){ TH_SINGLE = {}; ITEMS.filter(i => i.words === 1).forEach(i => { if(!TH_SINGLE[i.th]) TH_SINGLE[i.th] = i.id; }); }
+    const b = WB_L2[it.rom]; it.deps = b ? [...new Set(wbWords(b).map(w => w.base && TH_SINGLE[w.base]).filter(Boolean))] : [];
+  }
+  return it.deps;
+}
+function ready(it){
+  if(it.words === 1) return true;
+  return learnedCount() >= MIN_LEARNED[Math.min(it.words, 4)] && deps(it).every(isLearned);
+}
+const LEVEL2_AT = 0.7;   // Level 2 opens once you've learned 70% of Level 1
+const level2Open = () => { const l1 = ITEMS.filter(i => i.level === 1); return l1.filter(i => isLearned(i.id)).length >= l1.length * LEVEL2_AT; };
+const levelOpen = it => it.level === 1 || level2Open();
+const readyPhrases = () => ITEMS.filter(i => i.words > 1 && !rec(i.id) && levelOpen(i) && ready(i)).map(i => i.id);
+
+/* ===== BUILDING QUIZZES ===== */
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function buildLearnQuiz(){
+  const pick = [];
+  const add = id => { if(BY_ID[id] && !pick.includes(id) && pick.length < QUIZ_SIZE) pick.push(id); };
+  state.retry.forEach(add);                                                     // 1. last quiz's mistakes
+  ITEMS.filter(i => rec(i.id) && !rec(i.id).learned)                   // 2. still learning (Level 2)
+       .sort((a,b) => (rec(b.id).correct||0) - (rec(a.id).correct||0)).forEach(i => add(i.id));
+  // 3. new ones: phrases built from words you just learned, mixed with the next new single words
+  const fresh = id => Math.max(0, ...deps(BY_ID[id]).map(d => (rec(d) && rec(d).learnedAt) || 0));
+  const phrases = readyPhrases().sort((a,b) => (fresh(b) - fresh(a)) || (BY_ID[a].unit - BY_ID[b].unit) || (BY_ID[a].words - BY_ID[b].words));
+  const singles = ITEMS.filter(i => i.words === 1 && !rec(i.id) && levelOpen(i)).map(i => i.id);
+  while(pick.length < QUIZ_SIZE && (phrases.length || singles.length)){
+    if(phrases.length) add(phrases.shift());
+    if(singles.length) add(singles.shift());
+  }
+  shuffle(ITEMS.filter(i => isLearned(i.id))).forEach(i => add(i.id)); // 4. top up with review
+  return shuffle(pick);
+}
+function buildReview(ui){ // ui = unit index, 'all', or 'L1'
+  if(ui === 'L1'){   // Level 1 refresher: the ones you found hardest, plus a mix
+    const l1 = ITEMS.filter(i => i.level === 1);
+    const weak = l1.filter(i => rec(i.id) && rec(i.id).wrong > 0).sort((a,b) => (rec(b.id).wrong - rec(a.id).wrong) || ((rec(b.id).lastWrongAt||0) - (rec(a.id).lastWrongAt||0))).slice(0, 10);
+    const rest = shuffle(l1.filter(i => !weak.includes(i))).slice(0, 15 - weak.length);
+    return shuffle([...weak, ...rest].map(i => i.id));
+  }
+  const pool = ITEMS.filter(i => rec(i.id) && (ui === 'all' ? true : i.unit === ui));
+  if(ui !== 'all' || pool.length <= BIG_REVIEW) return shuffle(pool.map(i => i.id));
+  const weak = pool.slice().sort((a,b) => (rec(b.id).wrong - rec(a.id).wrong) || (rec(a.id).streak - rec(b.id).streak)).slice(0, BIG_REVIEW/2);
+  const rest = shuffle(pool.filter(i => !weak.includes(i))).slice(0, BIG_REVIEW - weak.length);
+  return shuffle([...weak, ...rest].map(i => i.id));
+}
+
+/* ===== MARKING ===== */
+const clean = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]/g,'');
+// Different romanisation systems spell the same sound differently. These all count as correct (green).
+function canon(s){   // spellings that are the same sound in different romanisation systems count as correct
+  s = clean(s);
+  [[/sh/g,'s'],[/ee/g,'i'],[/oo/g,'u'],[/weo/g,'wo'],[/eui/g,'ui'],[/ae/g,'e'],[/g/g,'k'],[/d/g,'t'],[/b/g,'p'],[/r/g,'l']].forEach(([a,b]) => s = s.replace(a,b));
+  return s;
+}
+const loose = s => canon(s).replace(/ch/g,'j').replace(/yeo/g,'yo').replace(/eo/g,'o').replace(/eu/g,'u').replace(/([a-z])\1+/g,'$1');   // close, but check the spelling
+function lev(a,b){
+  const d = Array.from({length:a.length+1}, (_,i) => [i]);
+  for(let j=1;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++)
+    d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length];
+}
+const hasThai = s => /[\u3131-\u318E\uAC00-\uD7A3]/.test(s);   // typed in Hangul
+const thNorm = s => String(s).normalize('NFC').replace(/[\s.,!?'"“”‘’()~…]/g,'');
+const thLoose = s => thNorm(s).normalize('NFD');   // split into single letters (jamo)
+function grade(input, item){
+  if(hasThai(input)){   // answered in Hangul
+    const a = thNorm(input), t = thNorm(item.th);
+    if(a === t) return 'green';
+    const la = thLoose(input), lt = thLoose(item.th);
+    if(la === lt || (lt.length > 3 && lev(la, lt) <= (lt.length > 8 ? 2 : 1))) return 'yellow';
+    return 'red';
+  }
+  if(!clean(input)) return 'red';
+  const answers = [item.rom, ...item.alts];
+  const c = canon(input);
+  if(answers.some(a => canon(a) === c)) return 'green';
+  const L = loose(input);
+  const close = answers.some(a => { const la = loose(a); const allow = la.length <= 4 ? 0 : Math.max(1, Math.floor(la.length/5)); return lev(la, L) <= allow; });
+  return close ? 'yellow' : 'red';
+}
+
+/* ===== SPEECH ===== */
+let thVoice = null;
+const canSpeak = 'speechSynthesis' in window;
+function findVoice(){ if(!canSpeak) return; const v = speechSynthesis.getVoices(); thVoice = v.find(x => /^ko/i.test(x.lang)) || null; }
+if(canSpeak){ findVoice(); speechSynthesis.onvoiceschanged = findVoice; }
+function speak(text){
+  if(!canSpeak){ toast('Read-aloud is not supported in this browser'); return; }
+  try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; if(thVoice) u.voice = thVoice; u.rate = state.rate || 0.8; speechSynthesis.speak(u);
+  }catch(e){ toast('Could not play the voice'); }
+}
+let toastT;
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 2600); }
+const why = it => it.words >= 3 && it.note ? `<p class="why"><b>Word order:</b> ${esc(it.note)}</p>` : '';
+
+/* ===== HOME ===== */
+let screen = 'home';
+function home(){
+  screen = 'home';
+  const learned = ITEMS.filter(i => isLearned(i.id)).length;
+  const learning = ITEMS.filter(i => rec(i.id) && !rec(i.id).learned).length;
+  const anyStarted = ITEMS.some(i => rec(i.id));
+  const l1Items = ITEMS.filter(i => i.level === 1), l1Learned = l1Items.filter(i => isLearned(i.id)).length;
+  const cur = state.current;
+  const startLabel = cur ? `Resume ${esc(cur.title)} · question ${cur.i+1} of ${cur.ids.length}` : (roundDue() && buildReviewRound().length >= 6 ? 'Start quiz · review round' : state.retry.length ? `Start quiz · ${state.retry.length} to retry` : 'Start quiz');
+  const units = UNITS.map((u, ui) => {
+    const s = unitStats(ui), pct = Math.round(s.learned/s.total*100);
+    const head = ui === 0 ? '<h3 class="lvh">Level 1</h3>' : ui === L1N ? '<h3 class="lvh">Level 2 <span class="note">' + (level2Open() ? 'builds on Level 1' : 'opens when you\'ve learned 70% of Level 1') + '</span></h3>' : '';
+    const active = s.started && s.learned < s.total;
+    return head + `<div class="unit ${active ? 'now' : (s.started ? '' : 'locked')}">
+      <div class="uh"><span class="ut">Unit ${unitNo(ui)} · ${esc(u.title)}</span><span class="tier">${esc(tierName(u.tier))}</span></div>
+      <div class="ub"><div class="bar"><i style="width:${pct}%"></i></div>
+        <small>${s.learned} / ${s.total}</small>
+        <button class="ghost" data-rev="${ui}" ${s.started ? '' : 'disabled'}>Review</button>${s.learned < s.total ? `<button class="ghost" data-out="${ui}">Test out</button>` : ''}</div>
+    </div>`;
+  }).join('');
+  const savedTxt = state.savedAt ? 'Progress saved on this phone · ' + new Date(state.savedAt).toLocaleString([], {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}) : 'Progress saves automatically after every answer';
+  app.innerHTML = `<div class="fade">
+    <h1><span>Korean Quiz</span></h1>
+    <p class="sub">See the English, then type the Korean in English letters (like gimchi) or Hangul.</p>
+    <div class="stats">
+      <div class="stat"><b>${learned}</b><small>Learned</small></div>
+      <div class="stat"><b>${learning}</b><small>Learning</small></div>
+      <div class="stat"><b>${state.quizzes}</b><small>Quizzes</small></div>
+    </div>
+    <button class="primary wide" id="start">${startLabel}</button>
+    ${askHtml()}
+    ${cur ? '<button class="ghost wide" id="newq" style="margin-top:8px">Start a new quiz instead</button>' : ''}
+    <button class="ghost wide" id="wbwB" style="margin-top:8px">Word by word: translate a phrase</button>
+    <button class="ghost wide" id="revAll" style="margin-top:8px" ${anyStarted ? '' : 'disabled'}>Review all units so far</button>
+    <h2>Practise your common mistakes</h2>
+    <div class="errs">${ERR_SETS.map(([k, name, sub]) => { const n = errCount(k); return `<button class="ghost" data-err="${k}" ${n ? '' : 'disabled'}>${name}<small>${sub} · ${n ? Math.min(n, ERR_SIZE) + ' to practise' : 'none yet'}</small></button>`; }).join('')}</div>
+    <p class="note" style="margin:6px 0 0">Only the ones you've got wrong, the most-missed first. These fill up as you go.</p>
+    <p class="saved">${esc(savedTxt)}</p>
+    <h2>Your units</h2>
+    ${units}
+    <p class="note">Get a word right ${TO_LEARN} times to learn it. Units fill up as you go: once you learn the words inside a phrase, that phrase starts appearing. Every ${REVIEW_EVERY}th quiz is a review round of the words you've found hardest.</p>
+    <h2>Read aloud</h2>
+    <div class="card">
+      <label class="toggle"><span>Say the answer after each question</span><input type="checkbox" id="auto" ${state.autoSpeak?'checked':''}></label>
+      <label class="toggle"><span>Voice speed</span><input type="range" id="rate" min="0.5" max="1.2" step="0.1" value="${state.rate}" style="width:140px;accent-color:var(--pink)"></label>
+      <button class="ghost wide" id="test">${SPK} Test the Korean voice</button>
+      <p class="note" id="voiceNote" style="margin:10px 0 0"></p>
+    </div>
+    <h2>Backup</h2>
+    <div class="card">
+      <div class="row"><button class="ghost" id="saveB">Save backup file</button><button class="ghost" id="loadB">Restore from file</button></div>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="copyB">Copy backup code</button><button class="ghost" id="pasteB">Paste backup code</button></div>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+      <div id="pasteBox"></div>
+      <button class="ghost wide" id="reset" style="margin-top:8px;color:var(--red)">Reset all progress</button>
+    </div>
+  </div>`;
+  const note = document.getElementById('voiceNote');
+  window.scrollTo(0,0);
+  const setNote = () => note.textContent = !canSpeak ? 'Read-aloud is not available in this browser.' :
+    thVoice ? 'Korean voice found: ' + thVoice.name : 'No Korean voice found yet. On Android, add Korean in Settings > Text-to-speech. On iPhone it is built in.';
+  setNote(); setTimeout(setNote, 800);
+  wireAsk(home);
+  document.getElementById('start').onclick = () => cur ? question() : startLearn();
+  if(cur) document.getElementById('newq').onclick = () => { state.current = null; save(); startLearn(); };
+  document.getElementById('revAll').onclick = () => startReview('all');
+  app.querySelectorAll('[data-err]').forEach(b => b.onclick = () => startErrors(b.dataset.err));
+  document.getElementById('wbwB').onclick = openWbw;
+  app.querySelectorAll('[data-rev]').forEach(b => b.onclick = () => startReview(+b.dataset.rev));
+  app.querySelectorAll('[data-out]').forEach(b => b.onclick = () => startTestOut(+b.dataset.out));
+  document.getElementById('auto').onchange = e => { state.autoSpeak = e.target.checked; save(); };
+  document.getElementById('rate').onchange = e => { state.rate = +e.target.value; save(); };
+  document.getElementById('test').onclick = () => speak('안녕하세요');
+  document.getElementById('saveB').onclick = saveBackup;
+  document.getElementById('loadB').onclick = () => document.getElementById('file').click();
+  document.getElementById('file').onchange = e => { const f = e.target.files[0]; if(!f) return; f.text().then(restore).catch(()=>toast('Could not read that file')); };
+  document.getElementById('copyB').onclick = () => {
+    const code = backupText();
+    if(navigator.clipboard) navigator.clipboard.writeText(code).then(()=>toast('Backup code copied. Paste it into Notes to keep it.')).catch(()=>showCode(code));
+    else showCode(code);
+  };
+  document.getElementById('pasteB').onclick = () => {
+    document.getElementById('pasteBox').innerHTML = `<textarea id="pasteT" placeholder="Paste your backup code here"></textarea><button class="primary wide" id="pasteGo">Restore</button>`;
+    document.getElementById('pasteGo').onclick = () => restore(document.getElementById('pasteT').value);
+  };
+  const r = document.getElementById('reset'); let armed = false;
+  r.onclick = () => { if(!armed){ armed = true; r.textContent = 'Tap again to erase everything'; setTimeout(()=>{armed=false; r.textContent='Reset all progress';},4000); return; }
+    const keep = {autoSpeak:state.autoSpeak, rate:state.rate}; state = Object.assign(fresh(), keep); save(); toast('Progress reset'); home(); };
+}
+function showCode(code){ document.getElementById('pasteBox').innerHTML = `<p class="note">Copy this code and keep it somewhere safe:</p><textarea readonly>${esc(code)}</textarea>`; }
+function backupText(){ return JSON.stringify({app:'korean-quiz', saved:new Date().toISOString(), state}); }
+function saveBackup(){
+  let framed = true; try{ framed = window.self !== window.top; }catch(e){}
+  if(framed){ showCode(backupText()); return; }
+  const name = 'korean-quiz-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  const blob = new Blob([backupText()], {type:'application/json'});
+  const download = () => { try{ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 3000); toast('Backup saved'); }catch(e){ showCode(backupText()); } };
+  try{ const file = new File([blob], name, {type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:'Korean Quiz backup'}).catch(err => { if(err && err.name !== 'AbortError') download(); }); return; }
+  }catch(e){}
+  download();
+}
+function restore(text){
+  try{ const d = JSON.parse(text); const s = d && d.state ? d.state : d;
+    if(!s || typeof s.items !== 'object') throw 0;
+    state = Object.assign(fresh(), s); migrate(); save(); toast('Progress restored'); home();
+  }catch(e){ toast('That backup did not work. Check you copied all of it.'); }
+}
+
+/* ===== QUIZ ===== */
+function begin(mode, title, ids, unit){
+  if(!ids.length){ toast('Nothing to review here yet'); return; }
+  state.current = {mode, title, unit, ids, i:0, results:[], answered:false,
+    doneBefore: UNITS.map((_,ui) => unitDone(ui)), readyBefore: readyPhrases()};
+  save(); question();
+}
+function buildReviewRound(){
+  // words you've practised before, the ones you've got wrong most (and most recently) first
+  const byWrong = (a,b) => (rec(b.id).wrong - rec(a.id).wrong) || ((rec(b.id).lastWrongAt||0) - (rec(a.id).lastWrongAt||0));
+  const pool = ITEMS.filter(i => { const r = rec(i.id); return r && (r.learned || r.seen > 1); });
+  if(pool.length < 6) return [];
+  const weak = pool.filter(i => rec(i.id).wrong > 0).sort(byWrong).slice(0, Math.round(REVIEW_SIZE * 2/3));
+  const rest = shuffle(pool.filter(i => !weak.includes(i))).sort((a,b) => (rec(a.id).learnedAt||0) - (rec(b.id).learnedAt||0)).slice(0, REVIEW_SIZE - weak.length);
+  return shuffle([...weak, ...rest].map(i => i.id));
+}
+const roundDue = () => (state.sinceReview || 0) >= REVIEW_EVERY - 1;
+function startLearn(){
+  if(roundDue()){ const ids = buildReviewRound(); if(ids.length >= 6){ begin('round', 'review round', ids); return; } }
+  begin('learn', 'quiz', buildLearnQuiz());
+}
+const unitNo = ui => UNITS[ui].level === 2 ? ui - L1N + 1 : ui + 1;
+const unitName = ui => 'Level ' + UNITS[ui].level + ' · Unit ' + unitNo(ui);
+const ERR_SETS = [['short','Short','1–2 words',1,2],['medium','Medium','3 words',3,3],['long','Long','4+ words',4,99]];
+const ERR_SIZE = 10;
+function buildErrors(key){   // only items you've got wrong, most often (and most often relative to tries) first
+  const [, , , min, max] = ERR_SETS.find(e => e[0] === key);
+  const score = i => { const r = rec(i.id); return [r.wrong, r.wrong / Math.max(1, r.seen), r.lastWrongAt || 0]; };
+  return ITEMS.filter(i => { const r = rec(i.id); return r && r.wrong > 0 && i.words >= min && i.words <= max; })
+    .sort((a,b) => { const A = score(a), B = score(b); return (B[0]-A[0]) || (B[1]-A[1]) || (B[2]-A[2]); })
+    .slice(0, ERR_SIZE).map(i => i.id);
+}
+const errCount = key => { const [, , , min, max] = ERR_SETS.find(e => e[0] === key); return ITEMS.filter(i => { const r = rec(i.id); return r && r.wrong > 0 && i.words >= min && i.words <= max; }).length; };
+const startErrors = key => begin('errors', 'common errors: ' + ERR_SETS.find(e => e[0] === key)[1].toLowerCase(), shuffle(buildErrors(key)), key);
+// Test out: every word and phrase in the unit you haven't learned yet, no hints. Right (or right but misspelled) = learned straight away.
+const startTestOut = ui => begin('testout', unitName(ui) + ' test out', shuffle(UNITS[ui].ids.filter(id => !isLearned(id))), ui);
+const startReview = ui => begin('review', ui === 'all' ? 'review of all units' : ui === 'L1' ? 'Level 1 refresher' : unitName(ui) + ' review', buildReview(ui), ui);
+
+/* ===== HOW QUESTIONS ARE ASKED =====
+   type: see the English, type the Korean.  flip: see the Korean, type the English.  speak: see the English, say it in Korean.  mix: a bit of each.
+   It's one setting for every quiz, review and test out, and your progress is shared: an item is learned the same way whichever way it's asked. */
+const ASK_STYLES = [['type','Write Korean'],['flip','Write English'],['mix','Mix']];
+const askStyle = () => state.ask === 'speak' ? 'type' : (state.ask || 'type');
+function pickStyle(){ const s = askStyle(); if(s !== 'mix') return s; const opts = ['type','flip']; return opts[Math.floor(Math.random() * opts.length)]; }
+const askHtml = () => `<div class="askrow col"><span class="note">How do you want the questions? This works for every quiz, review and test out.</span><div class="seg" role="group" aria-label="How questions are asked">${ASK_STYLES.map(([k, l]) => `<button type="button" data-ask="${k}" class="${askStyle() === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+function wireAsk(after){ app.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => { state.ask = b.dataset.ask; save(); after(); }); }
+const enFix = s => String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\bi'm\b/g,'i am').replace(/n't\b/g,' not').replace(/'re\b/g,' are').replace(/'ll\b/g,' will').replace(/'ve\b/g,' have').replace(/'d\b/g,' would').replace(/\b(it|that|what|where|who|he|she|there)'s\b/g,'$1 is');
+function gradeFlip(input, item){   // your English against the English meaning
+  const parts = String(input).split('/'); if(parts.length > 1){ const rk = {green:2, yellow:1, red:0}; return parts.map(x => gradeFlip(x, item)).sort((x,y) => rk[y]-rk[x])[0]; }
+  const a = normEn(enFix(input)); if(!a) return 'red';
+  const opts = [...new Set([item.en, item.en.replace(/[()]/g, ' ')].flatMap(e => String(e).split(/\s*[\/;,]\s*/)).map(e => normEn(enFix(e))).filter(Boolean))];
+  if(opts.some(o => o === a)) return 'green';
+  const words = s => s.split(' ').filter(Boolean);
+  if(opts.some(o => { const ow = words(o), aw = words(a); return ow.length === aw.length && ow.every(w => aw.includes(w)); })) return 'green';   // same words, different order
+  if(opts.some(o => lev(o, a) <= Math.max(1, Math.floor(o.length/6)))) return 'yellow';
+  if(opts.some(o => { const ow = words(o), aw = words(a); if(ow.length < 2) return false; const hit = ow.filter(w => aw.includes(w)).length; return hit/ow.length >= 0.75 && aw.length <= ow.length + 2; })) return 'yellow';
+  return 'red';
+}
+const styleLabel = {type:'', flip:'Korean → English'};
+
+function question(){
+  screen = 'quiz';
+  const q = state.current; q.answered = false;
+  if(q.results.length > q.i) q.i = q.results.length;   // app was closed after answering: move on
+  if(q.i >= q.ids.length){ finish(); return; }
+  const item = BY_ID[q.ids[q.i]];
+  if(!item){ q.i++; if(q.i >= q.ids.length) finish(); else question(); return; }
+  if(!q.styles) q.styles = [];
+  if(!q.styles[q.i] || q.styles[q.i] === 'speak') q.styles[q.i] = pickStyle();
+  const st = q.styles[q.i]; q.style = st;
+  const isNew = q.mode === 'learn' && !rec(item.id);
+  q.hinted = isNew;
+  const n = q.ids.length, pct = Math.round(q.i/n*100);
+  const label = q.mode === 'testout' ? 'Test out: ' + unitName(q.unit) : q.mode === 'errors' ? 'Common errors · ' + ERR_SETS.find(e => e[0] === q.unit)[1] : q.mode === 'round' ? 'Review round' : q.mode === 'review' ? (q.unit === 'all' ? 'Review: all units' : q.unit === 'L1' ? 'Review: Level 1' : 'Review: ' + unitName(q.unit)) : unitName(item.unit) + ' · ' + tierName(UNITS[item.unit].tier);
+  const prompt = st === 'flip'
+    ? `<div class="hint">What does this mean?</div>
+       <div class="q th qflip">${esc(item.th)} <button type="button" class="speak" id="qSay" aria-label="Hear it">${SPK}</button></div>
+       <div class="note">${esc(item.rom)}</div>`
+    : `<div class="hint">How do you say</div><div class="q">${esc(item.en)}</div>`;
+  const hint = !isNew ? '' : st === 'flip'
+    ? `<div class="newbox"><div class="lab">New! Here's the meaning this first time</div><div class="ans">${esc(item.en)}</div>${bdHtml(item)}${why(item)}</div>`
+    : `<div class="newbox"><div class="lab">New! Here's the answer this first time</div>
+        <div class="ans">${esc(item.rom)} <span class="th">(${esc(item.th)})</span>
+        <button type="button" class="speak" id="hintSay" aria-label="Hear it">${SPK}</button></div>${bdHtml(item)}${why(item)}</div>`;
+  app.innerHTML = `<div class="fade">
+    <div class="top"><small>Question ${q.i+1} of ${n} · ${esc(label)}${styleLabel[st] ? ' · ' + styleLabel[st] : ''}</small><button class="ghost" id="quit" style="min-height:40px;padding:6px 14px">Quit</button></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="card" style="margin-top:16px">
+      ${prompt}
+      <form id="f" autocomplete="off">
+        <input type="text" id="in" placeholder="${st === 'flip' ? 'Type the English meaning' : 'English letters or Hangul'}" autocomplete="off" autocorrect="${st === 'flip' ? 'on' : 'off'}" autocapitalize="none" spellcheck="${st === 'flip' ? 'true' : 'false'}" enterkeyhint="done" aria-label="Your answer">
+        <div id="fbBox"></div>
+        <button class="primary wide" id="go" type="submit">Check</button>
+      </form>
+      ${hint}
+    </div>
+  </div>`;
+  const $ = id => document.getElementById(id);
+  if($('hintSay')) $('hintSay').onclick = () => speak(item.th);
+  if($('qSay')) $('qSay').onclick = () => speak(item.th);
+  if(st === 'flip' && state.autoSpeak) speak(item.th);
+  const input = $('in');
+  input.focus();
+  $('quit').onclick = () => { if(q.results.length) finish(); else { state.current = null; save(); home(); } };
+  $('f').onsubmit = e => { e.preventDefault(); if(q.answered) next(); else check(input.value, item); };
+}
+function applyResult(item, res, q){   // updates what you've learned; returns true if it was just learned
+  const had = !!rec(item.id);
+  const r = ensure(item.id); const wasLearned = r.learned;
+  r.seen++;
+  if(res === 'red'){ r.streak = 0; r.wrong++; r.lastWrongAt = Date.now(); if(r.learned){ r.learned = false; r.correct = TO_LEARN - 1; } }
+  else if(q.mode === 'testout'){ r.streak++; r.correct = Math.max(r.correct||0, TO_LEARN); if(!r.learned){ r.learned = true; r.learnedAt = Date.now(); } }
+  else if(!q.hinted || HINT_COUNTS){ r.streak++; r.correct = (r.correct||0) + 1;
+    if(r.correct >= TO_LEARN && !r.learned){ r.learned = true; r.learnedAt = Date.now(); } }
+  if(q.mode === 'testout' && res === 'red' && !had) delete state.items[item.id];   // not known yet: it'll be introduced normally, with the hint
+  return !wasLearned && !!(rec(item.id) && rec(item.id).learned);
+}
+function check(typed, item, spoken){
+  const q = state.current; q.answered = true;
+  const st = q.style || 'type';
+  const res = st === 'flip' ? gradeFlip(typed, item) : grade(typed, item);
+  const before = rec(item.id) ? JSON.stringify(rec(item.id)) : null;
+  const learnedNow = applyResult(item, res, q);
+  q.results.push({id:item.id, typed, res, learnedNow, hinted:q.hinted, style:st});
+  save();
+  render(res, learnedNow);
+  function render(res, learnedNow){
+    const yellowMsg = st === 'flip' ? 'Close enough, check the wording' : spoken ? 'Close, the app heard something slightly different' : 'Right, just check the spelling';
+    const title = q.hinted && res !== 'red' ? 'Nice, new word added' : {green: spoken ? 'That sounded right!' : 'Correct!', yellow: yellowMsg, red:'Not quite'}[res];
+    const cls = q.hinted && res !== 'red' ? 'pink' : res;
+    document.getElementById('in').disabled = true;
+    document.getElementById('fbBox').innerHTML = `<div class="fb ${cls} fade">
+        <h3>${title}</h3>
+        ${res !== 'green' ? `<p class="typed">${spoken ? 'It heard' : 'You typed'}: ${typed.trim() ? esc(typed) : '<i>nothing</i>'}</p>` : ''}
+        ${st === 'flip' ? `<div class="ans">${esc(item.en)}</div>` : ''}
+        <div class="ans${st === 'flip' ? ' small' : ''}">${esc(item.rom)} <span class="th">(${esc(item.th)})</span>
+          <button type="button" class="speak" id="say" aria-label="Hear it">${SPK}</button></div>
+        ${q.hinted && res !== 'red' ? '<p class="note" style="margin:6px 0 0">It will come back without the hint.</p>' : ''}
+        ${learnedNow ? '<span class="badge">Learned</span>' : ''}
+        ${res !== 'green' && (st === 'flip' || spoken) ? `<button type="button" class="ghost small" id="override" style="margin-top:8px">${st === 'flip' ? 'My answer means the same, count it' : 'I said it right, count it'}</button>` : ''}
+        ${bdHtml(item)}${why(item)}
+      </div>`;
+    document.getElementById('say').onclick = () => speak(item.th);
+    const ov = document.getElementById('override');
+    if(ov) ov.onclick = () => {   // undo the mark, then count it as right
+      if(before) state.items[item.id] = JSON.parse(before); else delete state.items[item.id];
+      const ln = applyResult(item, 'green', q);
+      Object.assign(q.results[q.results.length-1], {res:'green', learnedNow:ln});
+      state.retry = state.retry.filter(id => id !== item.id);
+      save(); render('green', ln);
+    };
+    const go = document.getElementById('go');
+    go.className = 'primary wide';
+    go.textContent = q.i + 1 < q.ids.length ? 'Next' : 'See results';
+    go.focus();
+  }
+  if(state.autoSpeak && st !== 'flip') speak(item.th);
+}
+function next(){
+  const q = state.current; q.i++; save();
+  if(q.i >= q.ids.length) finish(); else question();
+}
+function finish(){
+  screen = 'done';
+  const q = state.current; if(!q){ home(); return; }
+  const res = q.results;
+  const reds = res.filter(r => r.res === 'red').map(r => r.id);
+  state.retry = q.mode === 'learn' ? reds : [...new Set([...state.retry, ...reds])];
+  if(q.mode === 'learn') state.sinceReview = (state.sinceReview || 0) + 1;
+  if(q.mode === 'round') state.sinceReview = 0;
+  state.quizzes++; state.current = null; save();
+  const g = res.filter(r=>r.res==='green').length, y = res.filter(r=>r.res==='yellow').length, red = res.filter(r=>r.res==='red').length;
+  const review = [...res.filter(r=>r.res==='red'), ...res.filter(r=>r.res==='yellow')];
+  const newlyDone = UNITS.map((_,ui) => ui).filter(ui => !q.doneBefore[ui] && unitDone(ui));
+  const before = q.readyBefore || [];
+  const unlocked = readyPhrases().filter(id => !before.includes(id)).map(id => BY_ID[id]);
+  const learnedNow = res.filter(r=>r.learnedNow).length;
+  const doneUi = newlyDone.length ? newlyDone[newlyDone.length-1] : null;
+  const heading = q.mode === 'testout' ? unitName(q.unit) + ' test out done' : q.mode === 'errors' ? 'Common errors done' : q.mode === 'round' ? 'Review round done' : q.mode === 'review' ? (q.unit === 'all' ? 'Review done' : q.unit === 'L1' ? 'Level 1 refresher done' : unitName(q.unit) + ' review done') : 'Quiz done';
+  app.innerHTML = `<div class="fade">
+    <h1><span>${esc(heading)}</span></h1>
+    <div class="score">${g + y} / ${res.length}</div>
+    <p class="sub"><span class="dot green"></span>${g} correct &nbsp; <span class="dot yellow"></span>${y} spelling &nbsp; <span class="dot red"></span>${red} wrong${learnedNow ? ' · '+learnedNow+' newly learned' : ''}</p>
+    ${q.mode === 'testout' ? `<div class="fb ${red ? 'pink' : 'green'}"><h3>${g + y} of ${res.length} tested out</h3>
+      <p style="margin:0">${red ? 'Those are marked learned. ' + (red === 1 ? 'The one you missed' : 'The ' + red + ' you missed') + ' will come up in your quizzes, with the answer shown the first time.' : 'You knew all of them, so the whole unit is marked learned.'}</p></div>` : ''}
+    ${doneUi !== null ? `<div class="fb green"><h3>${esc(unitName(doneUi))} complete: ${esc(UNITS[doneUi].title)}</h3>
+      <p class="note" style="margin:0 0 10px">Want a refresher before moving on?</p>
+      <div class="row"><button class="ghost" id="revUnit">Review this unit only</button><button class="ghost" id="revAll">Review all units so far</button></div></div>` : ''}
+    ${unlocked.length ? `<div class="fb pink"><h3>New phrases unlocked</h3>
+      <p style="margin:0">${unlocked.slice(0,4).map(it => esc(it.en)).join(' · ')}${unlocked.length > 4 ? ' and ' + (unlocked.length - 4) + ' more' : ''}</p>
+      <p class="note" style="margin:6px 0 0">They'll start appearing in your next quiz.</p></div>` : ''}
+    <h2>${review.length ? 'Quick revise' : 'Nothing to revise'}</h2>
+    ${review.length ? `<div class="card" style="padding:4px 16px">${review.map((r,k) => { const it = BY_ID[r.id]; return `
+      <div class="rev"><div><div class="en"><span class="dot ${r.res}"></span>${esc(it.en)}</div>
+      <div class="r">${esc(it.rom)} <span class="th">(${esc(it.th)})</span></div>
+      <div class="en">You typed: ${r.typed.trim() ? esc(r.typed) : 'nothing'}</div>${bdHtml(it)}${why(it)}</div>
+      <button class="speak" data-k="${k}" aria-label="Hear it">${SPK}</button></div>`; }).join('')}</div>
+      <p class="note">Red ones come back in your next quiz.</p>` : '<p class="sub">Every answer was spot on.</p>'}
+    <div class="row" style="margin-top:16px"><button class="ghost" id="home">Home</button><button class="primary" id="again">Next quiz</button></div>
+  </div>`;
+  app.querySelectorAll('.speak[data-k]').forEach(b => b.onclick = () => speak(BY_ID[review[+b.dataset.k].id].th));
+  if(doneUi !== null){ document.getElementById('revUnit').onclick = () => startReview(doneUi); document.getElementById('revAll').onclick = () => startReview('all'); }
+  document.getElementById('home').onclick = home;
+  document.getElementById('again').onclick = startLearn;
+  window.scrollTo(0,0);
+}
+
+const GLOSS = [];
+
+/* ===== WORD BY WORD: word breakdowns for our phrases =====
+   Hangul | romanised | meaning | word it comes from, separated by ";" */
+const WB = {};
+const wbWords = s => s.split(';').map(p => { const [th, rom, en, base] = p.split('|').map(x => x.trim()); return {th, rom, en, base}; });
+
+/* Breakdowns for two-word phrases (shown when they're introduced and after answering) */
+const WB2_L1 = {};
+const WB2 = Object.assign({}, WB2_L1);
+Object.entries(WB_L2).forEach(([k, v]) => { (k.split(' ').length >= 3 ? WB : WB2)[k] = v; });
+function breakdown(it){
+  if(it.words < 2) return null;
+  if(WB[it.rom]) return wbWords(WB[it.rom]);
+  if(WB2[it.rom]) return wbWords(WB2[it.rom]);
+  return null;
+}
+const bdHtml = it => { const b = breakdown(it); return b ? `<div class="bd">${b.map(w => `<span class="chip"><b>${esc(w.th)}</b><small>${esc(w.rom)}</small><em>${esc(w.en)}</em></span>`).join('<span class="plus">+</span>')}</div>` : ''; };
+
+/* ===== DICTIONARY: our words + your glossary + words you add ===== */
+let DICT = null, DICT_ROM = null, DICT_MAX = 1;
+function buildDict(){
+  DICT = {}; DICT_ROM = {};
+  const put = (th, rom, en, force) => {
+    if(!th && !rom) return;
+    const e = {th: th || '', rom: rom || '', en: en || ''};
+    if(th && (force || !DICT[th])) DICT[th] = e;
+    if(rom && (force || !DICT_ROM[canon(rom)])) DICT_ROM[canon(rom)] = e;
+  };
+  Object.values(WB).forEach(s => wbWords(s).forEach(w => put(w.th, w.rom, w.en)));
+  Object.entries(WB_L2).forEach(([k, v]) => wbWords(v).forEach(w => put(w.th, w.rom, w.en)));
+  const tidy = en => en.replace(/\s*\(.*?\)\s*/g,' ').trim();
+  ITEMS.filter(i => i.words === 1).forEach(i => put(i.th, i.rom, tidy(i.en)));
+  GLOSS.forEach(([th, rom, en]) => put(th, rom, en));
+  // two-word quiz items only count as one dictionary word if they can't be split into two known words
+  ITEMS.filter(i => i.words === 2).forEach(i => {
+    const split = [...i.th].some((_, k) => k > 0 && DICT[i.th.slice(0, k)] && DICT[i.th.slice(k).replace(/ๆ$/,'')]);
+    if(!split) put(i.th, i.rom, tidy(i.en));
+  });
+  Object.entries(state.myDict || {}).forEach(([th, e]) => put(th, e.rom, e.en, true));
+  DICT_MAX = Math.max(1, ...Object.keys(DICT).map(k => k.length));
+}
+const isThai = s => /[\uAC00-\uD7A3]/.test(s);
+const ENDINGS = ['에서는','에게서','한테서','이에요','이야','예요','까지','부터','에서','에게','한테','이랑','하고','처럼','보다','으로','이나','는요','은요','은','는','이','가','을','를','에','도','의','랑','로','만','요','야'];
+function splitLine(text){ // returns [{th, rom, en, known}]
+  if(!DICT) buildDict();
+  const out = [];
+  text.replace(/[“”"'‘’!?.,…()\[\]:;~\-–—]/g, ' ').split(/\s+/).filter(Boolean).forEach(w => {
+    if(!isThai(w)){ const e = DICT_ROM[canon(w)]; out.push(e ? {...e, known:true} : {th:'', rom:w, en:'', known:false}); return; }
+    if(DICT[w]){ out.push({...DICT[w], th:w, known:true}); return; }
+    const end = ENDINGS.find(x => w.length > x.length && w.endsWith(x) && DICT[w.slice(0, -x.length)]);
+    if(end){ const e = DICT[w.slice(0, -end.length)]; out.push({...e, th:w, en: e.en + ' (+' + end + ')', known:true}); return; }
+    out.push({th:w, rom:'', en:'', known:false});
+  });
+  return out;
+}
+
+/* ===== Marking a meaning ===== */
+const normEn = s => String(s).toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z' -]/g,' ').replace(/\b(to|a|an|the)\b/g,' ').replace(/\s+/g,' ').trim();
+function gradeMeaning(input, gloss){
+  const a = normEn(input); if(!a) return 'blank';
+  const opts = String(gloss).split(/\s*[\/;,]\s*/).map(normEn).filter(Boolean);
+  if(!opts.length) return 'red';
+  if(opts.some(o => o === a || (a.length >= 3 && (` ${o} `.includes(` ${a} `) || ` ${a} `.includes(` ${o} `))))) return 'green';
+  if(opts.some(o => lev(o, a) <= (o.length > 5 ? 2 : 1))) return 'yellow';
+  return 'red';
+}
+
+/* ===== Speaking check (phrases only) ===== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+
+/* ===== Ask Claude (only on the Claude page, with internet) ===== */
+let sampleFn = null, sampleAsked = false;
+function trySample(){
+  if(sampleAsked || sampleFn) return;
+  try{ if(window.claude && window.claude.use){ sampleAsked = true;
+    window.claude.use('sample').then(s => { if(s){ sampleFn = s; if(screen === 'wbw' && wb.checked) wbwRender(); } }).catch(()=>{}); } }catch(e){}
+}
+trySample(); setTimeout(trySample, 1500);
+async function askClaude(words, line){
+  const prompt = `You are helping an English speaker learn conversational Korean (they watch a lot of K-dramas).
+Here is a Korean line, already split into words (keep EXACTLY this split, same count, same order):
+${JSON.stringify(words.map(w => w.th || w.rom))}
+Full line: ${JSON.stringify(line)}
+For each word give the Revised Romanization and a short English meaning (1 to 4 words; use "/" between alternatives; mention a particle or ending briefly, like "to home" or "ate (casual)").
+Also give a natural English translation of the whole line, and a short note (1 to 2 sentences) explaining the word order, particles or politeness level.
+Reply with JSON only: {"words":[{"rom":"...","meaning":"..."}],"translation":"...","note":"..."}`;
+  return sampleFn.json(prompt, {modelTier:'default'});
+}
+
+/* ===== WORD BY WORD SCREEN ===== */
+let wb = {tab:'ours', item:null, words:[], line:'', en:'', note:'', checked:false, answers:[], pasted:'', claudeBusy:false, saved:false, showRom:true};
+const WB_LEVELS = [['short','Short','2 words',2,2],['medium','Medium','3 words',3,3],['long','Long','4+ words',4,99]];
+function pickPhrase(){   // from the level you've chosen, mostly phrases you've already met
+  const [, , , min, max] = WB_LEVELS.find(l => l[0] === (state.wbLevel || 'short')) || WB_LEVELS[0];
+  const pool = ITEMS.filter(i => i.words >= min && i.words <= max && breakdown(i));
+  const known = pool.filter(i => rec(i.id));
+  const from = known.length >= 3 && Math.random() < 0.7 ? known : pool;
+  let it = from[Math.floor(Math.random() * from.length)];
+  if(wb.item && from.length > 1 && it.id === wb.item.id) it = from[(from.indexOf(it) + 1) % from.length];
+  return it;
+}
+function loadPhrase(it){
+  Object.assign(wb, {item:it, words: breakdown(it).map(w => ({...w, known:true})), line: it.th, en: it.en, note: it.note, checked:false, answers:[], saved:true});
+}
+function loadMine(k){
+  const m = state.myLines[k];
+  Object.assign(wb, {item:null, words: m.words.map(w => ({...w, known:true})), line: m.th, en: m.en, note: m.note || '', checked:false, answers:[], saved:true});
+}
+const UA = navigator.userAgent || '';
+const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/.test(UA);
+const TIP = IS_IOS ? "iPhone translator: press and hold a Korean word (or the line at the top), then tap Translate. To use it offline, download Korean in Apple's Translate app."
+  : IS_ANDROID ? 'Phone translator: press and hold a Korean word (or the line at the top), then tap Translate in the menu. Or tap Google it.'
+  : 'Tip: select a Korean word and use your translator, or tap Copy and paste it into any translator.';
+function copyText(t){
+  const ok = () => toast('Copied: ' + t);
+  try{ if(navigator.clipboard) navigator.clipboard.writeText(t).then(ok).catch(() => toast('Press and hold the word to copy it')); else toast('Press and hold the word to copy it'); }
+  catch(e){ toast('Press and hold the word to copy it'); }
+}
+const gt = t => 'https://translate.google.com/?sl=ko&tl=en&op=translate&text=' + encodeURIComponent(t);
+function wordBox(w, k){
+  const res = wb.checked ? (w.known && w.en ? (gradeMeaning(wb.answers[k] || '', w.en)) : 'unknown') : '';
+  const cls = {green:'green', yellow:'yellow', red:'red', blank:'shown', unknown:'unknown'}[res] || '';
+  return `<div class="wbox ${cls}">
+    <span class="wth" data-say="${k}" role="button" tabindex="0" aria-label="Hear this word">${esc(w.th || w.rom)}</span>
+    ${wb.showRom && w.rom && w.th ? `<div class="wrom">${esc(w.rom)}</div>` : ''}
+    ${wb.checked
+      ? `<div class="wtyped">${wb.answers[k] ? esc(wb.answers[k]) : '&nbsp;'}</div><div class="wen">${w.en ? esc(w.en) : '<i>not in the dictionary yet</i>'}</div>
+         ${w.th ? `<button type="button" class="ghost addw" data-copy="${k}">Copy</button>` : ''}
+         ${!w.en ? `<button type="button" class="ghost addw" data-add="${k}">Add meaning</button>${w.th ? `<a class="btn ghost addw" href="${gt(w.th)}" target="_blank" rel="noopener">Google it</a>` : ''}` : ''}`
+      : `<input type="text" class="win" data-k="${k}" placeholder="meaning?" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Meaning of word ${k+1}">`}
+  </div>`;
+}
+function wbwRender(){
+  screen = 'wbw';
+  const tabs = [['ours','Our phrases'],['paste','Paste a line'],['mine','My lines']].map(([t,l]) => `<button class="tab ${wb.tab===t?'on':''}" data-tab="${t}">${l}</button>`).join('');
+  let body = '';
+  if(wb.tab === 'paste' && !wb.words.length){
+    body = `<div class="card"><p class="note" style="margin-top:0">Paste a Korean line, like something said in a drama or on a live. It gets split into words, and the ones in the dictionary are filled in.</p>
+      <textarea id="pasteLine" placeholder="여기에 한국어 문장을 붙여 넣으세요">${esc(wb.pasted)}</textarea>
+      <button class="primary wide" id="split">Split into words</button></div>`;
+  } else if(wb.tab === 'mine' && !wb.words.length){
+    const list = state.myLines.map((m,k) => `<div class="rev"><div><div class="r">${esc(m.th)}</div><div class="en">${esc(m.en)}</div></div>
+      <div class="row" style="flex:none"><button class="ghost" data-open="${k}" style="min-height:40px">Practise</button><button class="ghost" data-del="${k}" style="min-height:40px" aria-label="Delete">✕</button></div></div>`).join('');
+    body = `${state.myLines.length ? `<div class="card" style="padding:4px 16px">${list}</div>` : '<p class="sub">No saved lines yet. Lines you save from "Paste a line" show up here.</p>'}
+      <h2>Move lines between the Claude page and your phone</h2>
+      <div class="card"><div class="row"><button class="ghost" id="expL">Copy my lines</button><button class="ghost" id="impL">Paste my lines</button></div><div id="lineBox"></div>
+      <p class="note" style="margin:10px 0 0">Copy on one, paste on the other. Lines and the word meanings you've added are added, never replaced.</p></div>`;
+  } else {
+    const unknown = wb.words.filter(w => !w.en).length;
+    body = `${wb.tab === 'ours' ? `<div class="askrow"><span class="note">Level</span><div class="seg" role="group" aria-label="Phrase length">${WB_LEVELS.map(([k, l, sub]) => `<button type="button" data-lvl="${k}" class="${(state.wbLevel || 'short') === k ? 'on' : ''}">${l}<br><small>${sub}</small></button>`).join('')}</div></div>` : ''}<div class="card">
+      <div class="line"><span class="lth">${esc(wb.line)}</span><button type="button" class="speak" id="sayLine" aria-label="Hear the whole line">${SPK}</button></div>
+      ${wb.checked && wb.en ? `<p class="len">${esc(wb.en)}</p>` : ''}
+      <label class="toggle" style="min-height:36px"><span class="note">Show romanisation</span><input type="checkbox" id="romT" ${wb.showRom?'checked':''}></label>
+      <form id="wbf" autocomplete="off">
+        <div class="wgrid">${wb.words.map(wordBox).join('')}</div>
+        ${wb.checked ? '' : '<p class="note">Type the meanings you know in English. Leave the rest blank.</p><button class="primary wide" type="submit">Check</button>'}
+      </form>
+      ${wb.checked ? `${wb.note ? `<p class="why"><b>Word order:</b> ${esc(wb.note)}</p>` : ''}
+        <p class="note tip">${esc(TIP)}</p>
+        ${wb.tab !== 'ours' ? `<a class="btn ghost wide" href="${gt(wb.line)}" target="_blank" rel="noopener" style="margin-top:12px">Open the whole line in Google Translate</a>` : ''}
+        ${unknown && sampleFn ? `<button class="primary wide" id="askC" style="margin-top:12px" ${wb.claudeBusy?'disabled':''}>${wb.claudeBusy ? 'Asking Claude…' : 'Ask Claude to fill in the gaps'}</button>` : ''}
+        ${unknown && !sampleFn ? `<p class="note">${unknown} word${unknown>1?'s':''} not in the dictionary yet. Tap "Google it", then "Add meaning" to save it. On the Claude page you can also use "Ask Claude".</p>` : ''}
+        ${wb.tab === 'paste' && !wb.saved && !unknown ? `<button class="ghost wide" id="saveL" style="margin-top:12px">Save to My lines</button>` : ''}
+` : ''}
+    </div>
+    <div class="row">${wb.tab === 'ours' ? '<button class="primary" id="nextP">Next phrase</button>' : '<button class="primary" id="newL">' + (wb.tab === 'paste' ? 'New line' : 'Back to My lines') + '</button>'}</div>`;
+  }
+  app.innerHTML = `<div class="fade">
+    <div class="top"><button class="ghost" id="homeB" style="min-height:40px;padding:6px 14px">Home</button><small>Word by word</small></div>
+    <div class="tabs">${tabs}</div>${body}</div>`;
+  document.getElementById('homeB').onclick = home;
+  app.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => { state.wbLevel = b.dataset.lvl; save(); loadPhrase(pickPhrase()); wbwRender(); });
+  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { wb.tab = b.dataset.tab; wb.words = []; wb.checked = false; if(wb.tab === 'ours') loadPhrase(pickPhrase()); wbwRender(); });
+  const $ = id => document.getElementById(id);
+  if($('split')) $('split').onclick = () => {
+    const v = $('pasteLine').value.trim(); wb.pasted = v; if(!v) return;
+    const words = splitLine(v); if(!words.length){ toast('No words found'); return; }
+    Object.assign(wb, {item:null, words, line:v, en:'', note:'', checked:false, answers:[], saved:false}); wbwRender();
+  };
+  app.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { loadMine(+b.dataset.open); wbwRender(); });
+  app.querySelectorAll('[data-del]').forEach(b => { let armed = false; b.onclick = () => { if(!armed){ armed = true; b.textContent = 'Delete?'; return; } state.myLines.splice(+b.dataset.del, 1); save(); wbwRender(); }; });
+  if($('expL')) $('expL').onclick = () => { const code = JSON.stringify({app:'korean-quiz-lines', lines:state.myLines, dict:state.myDict});
+    const show = () => { $('lineBox').innerHTML = `<textarea readonly>${esc(code)}</textarea>`; };
+    if(navigator.clipboard) navigator.clipboard.writeText(code).then(()=>toast('Copied. Now paste it on your other device.')).catch(show); else show(); };
+  if($('impL')) $('impL').onclick = () => { $('lineBox').innerHTML = '<textarea id="impT" placeholder="Paste here"></textarea><button class="primary wide" id="impGo">Add these lines</button>';
+    $('impGo').onclick = () => { try{ const d = JSON.parse($('impT').value); let n = 0;
+      (d.lines || []).forEach(l => { if(l && l.th && Array.isArray(l.words) && !state.myLines.some(m => m.th === l.th)){ state.myLines.push(l); n++; } });
+      Object.assign(state.myDict, d.dict || {}); buildDict(); save(); toast(n + ' line' + (n===1?'':'s') + ' added'); wbwRender();
+    }catch(e){ toast('That code didn\'t work. Check you copied all of it.'); } }; };
+  if($('sayLine')) $('sayLine').onclick = () => speak(wb.line);
+  app.querySelectorAll('[data-say]').forEach(b => {
+    const say = () => { if(window.getSelection && String(window.getSelection()).length) return; const w = wb.words[+b.dataset.say]; if(w.th) speak(w.th); };
+    b.onclick = say; b.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); say(); } }; });
+  app.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(wb.words[+b.dataset.copy].th));
+  if($('romT')) $('romT').onchange = e => {
+    if(!wb.checked) wb.answers = [...app.querySelectorAll('.win')].map(x => x.value);
+    wb.showRom = e.target.checked; wbwRender();
+    if(!wb.checked) app.querySelectorAll('.win').forEach((x,k) => x.value = wb.answers[k] || ''); };
+  if($('wbf')) $('wbf').onsubmit = e => { e.preventDefault(); if(wb.checked) return;
+    wb.answers = [...app.querySelectorAll('.win')].map(x => x.value.trim()); wb.checked = true; wbwRender(); if(state.autoSpeak) speak(wb.line); };
+  app.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+    const k = +b.dataset.add, w = wb.words[k], box = b.parentElement;
+    box.insertAdjacentHTML('beforeend', `<input type="text" class="win" id="addR${k}" placeholder="romanised" autocapitalize="none" autocorrect="off" spellcheck="false"><input type="text" class="win" id="addE${k}" placeholder="meaning" autocapitalize="none"><button type="button" class="primary" id="addGo${k}" style="min-height:40px">Save</button>`);
+    b.remove();
+    $('addGo'+k).onclick = () => { const r = $('addR'+k).value.trim(), en = $('addE'+k).value.trim(); if(!en) return;
+      w.rom = r || w.rom; w.en = en; w.known = true; if(w.th){ state.myDict[w.th] = {rom:w.rom, en}; save(); buildDict(); } wbwRender(); };
+  });
+  if($('askC')) $('askC').onclick = async () => {
+    wb.claudeBusy = true; wbwRender();
+    try{ const r = await askClaude(wb.words, wb.line);
+      if(!r || !Array.isArray(r.words) || r.words.length !== wb.words.length) throw new Error('shape');
+      r.words.forEach((x,k) => { const w = wb.words[k]; if(!w.en){ w.rom = String(x.rom || w.rom || ''); w.en = String(x.meaning || ''); w.known = true; w.fromClaude = true; } else if(!w.rom) w.rom = String(x.rom || ''); });
+      wb.en = String(r.translation || ''); wb.note = String(r.note || '');
+    }catch(e){ toast(e && e.code === 'rate_limited' ? 'Claude is busy, try again in a minute' : 'Claude couldn\'t answer that one. Try again later.'); }
+    wb.claudeBusy = false; wbwRender();
+  };
+  if($('saveL')) $('saveL').onclick = () => {
+    state.myLines.push({th: wb.line, en: wb.en || wb.words.map(w => w.en.split('/')[0].trim()).join(' '), note: wb.note, words: wb.words.map(w => ({th:w.th, rom:w.rom, en:w.en}))});
+    wb.words.forEach(w => { if(w.th && (w.fromClaude || !DICT[w.th])) state.myDict[w.th] = {rom:w.rom, en:w.en}; });
+    wb.saved = true; buildDict(); save(); toast('Saved to My lines'); wbwRender();
+  };
+  if($('nextP')) $('nextP').onclick = () => { loadPhrase(pickPhrase()); wbwRender(); window.scrollTo(0,0); };
+  if($('newL')) $('newL').onclick = () => { wb.words = []; wb.checked = false; if(wb.tab === 'paste') wb.pasted = ''; wbwRender(); };
+  const first = app.querySelector('.win'); if(first && !wb.checked && wb.tab !== 'mine') first.focus({preventScroll:true});
+}
+function openWbw(){ trySample(); if(!wb.words.length && wb.tab === 'ours') loadPhrase(pickPhrase()); wbwRender(); window.scrollTo(0,0); }
+
+/* ===== START ===== */
+if(/[?&]test\b/.test(location.search)) window.__q = {BY_ID, get state(){ return state; }};
+home();
+dbGet().then(s => {
+  if(s && s.items && (s.savedAt || 0) > (state.savedAt || 0)){
+    state = Object.assign(fresh(), s); migrate();
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+    if(screen === 'home') home();
+  } else if(state.savedAt) dbSet(JSON.parse(JSON.stringify(state)));
+});
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  try{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
+}
+}
+</script>
+</body>
+</html>
