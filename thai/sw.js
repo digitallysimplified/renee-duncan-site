@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app on the phone.
 // When online, the app page always checks for the newest version first.
-const CACHE = 'thai-quiz-v6';
+const CACHE = 'thai-quiz-v7';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
