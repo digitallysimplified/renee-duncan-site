@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Korean Grammar">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Korean Grammar</title>
+<style>
+/* Same look as Korean Quiz: white ground, black ink, one pink accent; green, yellow, red for marking only */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--soft:#666;--line:#e4e4e4;--pink:#e5197a;--green:#138a43;--yellow:#b98500;--red:#d12b2b;}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans KR","Apple SD Gothic Neo",sans-serif;
+padding:calc(env(safe-area-inset-top) + 16px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 32px) max(16px,env(safe-area-inset-left))}
+main{max-width:560px;margin:0 auto}
+.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}}
+h1{font-size:32px;line-height:1.15;margin:8px 0 4px;font-weight:700}
+h1 span{border-bottom:3px solid var(--pink)}
+h1.lt{font-size:26px;margin:16px 0 12px}
+h2{font-size:20px;margin:28px 0 10px}
+.sub{color:var(--soft);margin:0 0 16px}
+.card{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.stat{border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px}
+.stat small{color:var(--soft)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--pink);transition:width .4s ease}
+.unit{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.unit.now{border-color:var(--pink)}
+.unit .uh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.unit .uh small{color:var(--soft);flex:none}
+.unit .ut{font-weight:600}
+.unit .ub{display:flex;gap:8px;margin-top:10px}
+.unit .ub button{flex:1;min-height:40px;padding:6px 10px;font-size:14px}
+button{font:inherit;font-size:16px;min-height:48px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--ink);
+background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.primary{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+button.wide{width:100%}
+button.ghost{border-color:var(--line)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1 1 140px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top small{color:var(--soft);text-align:right}
+.top button{min-height:40px;padding:6px 14px;font-size:15px}
+.utag{font-size:13px;color:var(--soft);margin:12px 0 0}
+.qcard{margin:4px 0 0}
+.ctx{display:inline-block;font-size:13px;font-weight:600;color:var(--pink);border:1.5px solid var(--pink);border-radius:20px;padding:1px 10px;margin:10px 0 0}
+.en{font-size:18px;margin:10px 0 4px;color:var(--soft)}
+.kq{font-size:clamp(26px,7vw,34px);line-height:1.4;font-weight:700;margin:4px 0 8px;text-wrap:balance}
+.blank{display:inline-block;min-width:2.2em;text-align:center;border-bottom:3px solid var(--pink);color:var(--soft);padding:0 4px;margin:0 2px}
+.blank.filled{color:var(--ink)}
+.blank.green{color:var(--green);border-color:var(--green)}.blank.yellow{color:var(--yellow);border-color:var(--yellow)}.blank.red{color:var(--red);border-color:var(--red)}
+.chs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.ch{flex:1 1 0;min-width:72px;font-size:20px;border-color:var(--line)}
+.ch.on{border-color:var(--pink);color:var(--pink);font-weight:600}
+.ch.right{border-color:var(--green);color:var(--green);opacity:1}
+input[type=text],textarea{width:100%;font:inherit;font-size:20px;padding:14px;border:1.5px solid var(--ink);border-radius:12px;margin:14px 0 12px;background:#fff;color:var(--ink)}
+input::placeholder{font-size:15px;color:#999}
+input[readonly]{color:var(--soft)}
+textarea{font-size:14px;min-height:90px}
+.built{min-height:64px;border:1.5px solid var(--ink);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.tile{font-size:20px;min-height:46px;padding:6px 14px;border-color:var(--line)}
+.tile.on{border-color:var(--pink)}
+.pool .tile:disabled{opacity:.2}
+.built .tile:disabled{opacity:1}
+.fb{border-radius:12px;padding:14px 16px;margin:14px 0;border:2px solid}
+.fb h3{margin:0 0 6px;font-size:18px}
+.fb.green{border-color:var(--green)}.fb.green h3{color:var(--green)}
+.fb.yellow{border-color:var(--yellow)}.fb.yellow h3{color:var(--yellow)}
+.fb.red{border-color:var(--red)}.fb.red h3{color:var(--red)}
+.ans{font-size:22px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rom{font-size:14px;color:var(--soft)}
+.exe{font-size:15px}
+.typed{color:var(--soft);font-size:15px;margin:0 0 6px}
+.why{font-size:15px;line-height:1.55;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+.why .pk,.pk{color:var(--pink)}
+.why.rule{color:#333}
+.newbox{border:2px solid var(--pink);border-radius:12px;padding:12px 14px;margin:14px 0 0}
+.newbox .lab{font-size:13px;font-weight:600;color:var(--pink)}
+.speak{min-height:44px;min-width:44px;padding:0;border-radius:50%;border-color:var(--line);flex:none}
+.speak svg{width:22px;height:22px}
+.badge{display:inline-block;font-size:13px;border:1.5px solid var(--pink);color:var(--pink);border-radius:20px;padding:1px 10px;margin-top:10px}
+.rev{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.rev:first-child{border-top:0}
+.rev .en{font-size:14px;margin:0}
+.rev .r{font-size:19px;font-weight:600}
+.score{font-size:48px;font-weight:700;line-height:1;margin:12px 0 6px}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.toggle input{width:22px;height:22px;accent-color:var(--pink);flex:none}
+.note{font-size:14px;color:var(--soft)}
+.saved{font-size:13px;color:var(--soft);text-align:center;margin:16px 0 0}
+.lvh{font-size:17px;margin:22px 0 4px}.lvh .note{font-weight:400;margin-left:6px}
+.lesson p{margin:0 0 12px;line-height:1.6}
+.lesson b{color:var(--pink)}
+.exs{border:1.5px solid var(--line);border-radius:12px;padding:4px 14px;margin:6px 0 16px}
+.exr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.exr:first-child{border-top:0}
+.exk{font-size:20px;font-weight:600}
+.gd{border:1.5px solid var(--line);border-radius:14px;padding:12px 16px;margin:10px 0}
+.gd summary{cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.gd[open]{border-color:var(--pink)}
+.gd .lesson{margin-top:12px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#fff;border:1.5px solid var(--ink);
+border-radius:12px;padding:10px 16px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+/* ===== GRAMMAR UNITS =====
+   Each unit has a rule (short), a lesson (paragraphs + examples) and items.
+   Item types:
+     {t:'b', en, ko, ch, why, ctx}  fill the blank. ko has the answer in {braces}; {a|b} means both are right.
+                                    ch = the choices shown under the sentence.
+     {t:'o', en, w, alt, why}       put the words in order. w = the right order, alt = other orders that also work.
+   pair = [form after a consonant, form after a vowel]: if set, the app adds a "ends in a vowel/consonant" note. */
+const UNITS = [
+{title:"은/는: the topic", level:1, pair:["은","는"],
+ short:"은/는 marks what you're talking about: \"as for...\". After a consonant use 은, after a vowel use 는.",
+ lesson:[
+  "은/는 marks the <b>topic</b>: the thing the sentence is about. Think of it as \"as for...\". 저는 학생이에요 is literally \"As for me, (I) am a student.\"",
+  "<b>Which one?</b> Look at the last letter of the word. If it ends in a <b>consonant</b> (it has a bottom letter, like 책 or 이름), add <b>은</b>. If it ends in a <b>vowel</b> (like 저 or 친구), add <b>는</b>.",
+  "Use it to introduce yourself, to say general facts, and to talk about something already in the conversation. It also adds <b>contrast</b>: 커피는 안 마셔요 means \"Coffee, I don't drink (but other things I do).\"",
+  "In casual speech 나는 often shrinks to <b>난</b> and 너는 to <b>넌</b>. You'll hear 난 all the time in dramas."],
+ ex:[["저는 학생이에요.","I'm a student."],["이름은 뭐예요?","What's (your) name?"],["난 괜찮아.","I'm okay. (casual)"]],
+ items:[
+  {t:'b',en:"I'm a student.",ko:"저{는} 학생이에요.",ch:["은","는"]},
+  {t:'b',en:"My name is Minji.",ko:"제 이름{은} 민지예요.",ch:["은","는"]},
+  {t:'b',en:"Today, I'm busy.",ko:"오늘{은} 바빠요.",ch:["은","는"],why:"Putting 은 on 오늘 is like saying \"as for today\", which hints that other days might be different."},
+  {t:'b',en:"This is my coffee.",ko:"이거{는} 제 커피예요.",ch:["은","는"]},
+  {t:'b',en:"Korean food is delicious.",ko:"한국 음식{은} 맛있어요.",ch:["은","는"],why:"A general statement about Korean food, so the topic marker fits."},
+  {t:'b',en:"My (older) brother is an office worker.",ko:"오빠{는} 회사원이에요.",ch:["은","는"]},
+  {t:'b',en:"Seoul is big.",ko:"서울{은} 커요.",ch:["은","는"]},
+  {t:'b',en:"My friend is kind.",ko:"친구{는} 착해요.",ch:["은","는"]},
+  {t:'b',en:"Love is hard.",ko:"사랑{은} 어려워요.",ch:["은","는"],why:"ㅇ at the bottom of 랑 is a real consonant (ng), so it takes 은."},
+  {t:'b',en:"I'm fine. (casual)",ko:"{난} 괜찮아.",ch:["난","날","내"],why:"나는 is often shortened to 난 in casual speech. Both mean \"as for me\"."}
+ ]},
+{title:"이/가: the subject", level:1, pair:["이","가"],
+ short:"이/가 marks who or what does the action or is being described. After a consonant use 이, after a vowel use 가.",
+ lesson:[
+  "이/가 marks the <b>subject</b>: who or what does the action, or what is being described. 비가 와요 = \"Rain comes\" (it's raining).",
+  "<b>Which one?</b> After a <b>consonant</b> use <b>이</b> (돈이, 사람이). After a <b>vowel</b> use <b>가</b> (비가, 머리가).",
+  "<b>Watch out for these special forms:</b> 저 + 가 becomes <b>제가</b>. 나 + 가 becomes <b>내가</b>. 너 + 가 becomes <b>네가</b> (usually said 니가). 누구 + 가 becomes <b>누가</b>.",
+  "있어요 (there is / I have) and 없어요 (there isn't / I don't have) almost always use 이/가: 시간이 있어요 = \"I have time\" (literally \"time exists\")."],
+ ex:[["비가 와요.","It's raining."],["돈이 없어요.","I have no money."],["제가 할게요.","I'll do it."]],
+ items:[
+  {t:'b',en:"It's raining.",ko:"비{가} 와요.",ch:["이","가"]},
+  {t:'b',en:"The cat is cute.",ko:"고양이{가} 귀여워요.",ch:["이","가"]},
+  {t:'b',en:"My younger sibling is crying.",ko:"동생{이} 울어요.",ch:["이","가"]},
+  {t:'b',en:"I have no money.",ko:"돈{이} 없어요.",ch:["이","가"],why:"Literally \"money doesn't exist (for me)\". 없어요 and 있어요 take 이/가."},
+  {t:'b',en:"Do you have time?",ko:"시간{이} 있어요?",ch:["이","가"]},
+  {t:'b',en:"My head hurts.",ko:"머리{가} 아파요.",ch:["이","가"],why:"Literally \"(my) head hurts\". The thing that hurts is the subject."},
+  {t:'b',en:"The weather is nice.",ko:"날씨{가} 좋아요.",ch:["이","가"]},
+  {t:'b',en:"There are lots of people.",ko:"사람{이} 많아요.",ch:["이","가"]},
+  {t:'b',en:"I'll do it. (polite)",ko:"{제가} 할게요.",ch:["저가","제가","저이"],why:"저 + 가 always becomes 제가. You'll never hear 저가."},
+  {t:'b',en:"Who came?",ko:"{누가} 왔어요?",ch:["누구가","누가","누구이"],why:"누구 + 가 shortens to 누가."},
+  {t:'b',en:"I'm sorry. (casual, it's my fault)",ko:"{내가} 미안해.",ch:["나가","내가","나이"],why:"나 + 가 becomes 내가. Using the subject marker here stresses \"I'm the one who's sorry\"."}
+ ]},
+{title:"을/를: the object", level:1, pair:["을","를"],
+ short:"을/를 marks the thing the action is done to. After a consonant use 을, after a vowel use 를.",
+ lesson:[
+  "을/를 marks the <b>object</b>: the thing the action is done to. 밥을 먹어요 = \"(I) eat rice\". The rice gets eaten, so it gets 을.",
+  "<b>Which one?</b> After a <b>consonant</b> use <b>을</b> (밥을, 책을). After a <b>vowel</b> use <b>를</b> (커피를, 영화를).",
+  "Some verbs take 을/를 where English uses a different word: 친구를 만나요 = \"I meet (with) a friend\". 버스를 타요 = \"I ride (on) the bus\".",
+  "In casual speech 을/를 is often dropped: 밥 먹었어? (Did you eat?). With 너 and 나 it often shrinks: 너를 → <b>널</b>, 나를 → <b>날</b>."],
+ ex:[["밥을 먹어요.","I eat (a meal)."],["커피를 마셔요.","I drink coffee."],["날 봐.","Look at me. (casual)"]],
+ items:[
+  {t:'b',en:"I eat (a meal).",ko:"밥{을} 먹어요.",ch:["을","를"]},
+  {t:'b',en:"I drink coffee.",ko:"커피{를} 마셔요.",ch:["을","를"]},
+  {t:'b',en:"I watch a movie.",ko:"영화{를} 봐요.",ch:["을","를"]},
+  {t:'b',en:"I study Korean.",ko:"한국어{를} 공부해요.",ch:["을","를"]},
+  {t:'b',en:"I listen to music.",ko:"음악{을} 들어요.",ch:["을","를"]},
+  {t:'b',en:"I'm meeting a friend.",ko:"친구{를} 만나요.",ch:["를","와","에"],why:"In English you meet \"with\" someone, but in Korean the person you meet is the object, so it takes 을/를. 친구 ends in a vowel, so 를."},
+  {t:'b',en:"I read a book.",ko:"책{을} 읽어요.",ch:["을","를"]},
+  {t:'b',en:"Water, please.",ko:"물{을} 주세요.",ch:["을","를"],why:"Literally \"Please give (me) water\". Water is the thing being given."},
+  {t:'b',en:"I love you.",ko:"너{를} 사랑해.",ch:["을","를"],why:"너를 is often shortened to 널: 널 사랑해."},
+  {t:'b',en:"I take a photo.",ko:"사진{을} 찍어요.",ch:["을","를"]}
+ ]},
+{title:"도: also, too", level:1,
+ short:"도 means also / too. It replaces 은/는, 이/가 and 을/를. Never stack them: 저도, not 저는도.",
+ lesson:[
+  "도 means <b>also</b> or <b>too</b>. 저도 = \"me too\". 커피도 = \"coffee too\".",
+  "<b>The big rule:</b> 도 <b>replaces</b> 은/는, 이/가 and 을/를. You take the old particle off and put 도 on. 저는 → 저도. 커피를 → 커피도. Never say 저는도 or 커피를도.",
+  "도 is the same after a vowel or a consonant: 저도, 밥도.",
+  "It can sit after place and time words that end in 에 or 에서: 집에서도 (at home too), 주말에도 (on weekends too)."],
+ ex:[["저도 피곤해요.","I'm tired too."],["나도 사랑해.","I love you too."],["주말에도 일해요.","I work on weekends too."]],
+ items:[
+  {t:'b',en:"(Someone says they're tired.) Me too, I'm tired.",ko:"저{도} 피곤해요.",ch:["도","는도","가도"],why:"도 replaces 는. 저는 becomes 저도."},
+  {t:'b',en:"I drink coffee too.",ko:"커피{도} 마셔요.",ch:["도","를도","도를"],why:"도 takes the place of 를. 커피를 becomes 커피도."},
+  {t:'b',en:"I'm busy today too.",ko:"오늘{도} 바빠요.",ch:["도","은도"],why:"오늘은 becomes 오늘도."},
+  {t:'b',en:"I like cats too.",ko:"고양이{도} 좋아해요.",ch:["도","를도","가도"]},
+  {t:'b',en:"I love you too.",ko:"{나도} 사랑해.",ch:["나도","나는도","내도"],why:"A K-drama classic. 나는 becomes 나도."},
+  {t:'b',en:"Are you coming tomorrow too?",ko:"내일{도} 와요?",ch:["도","은도"]},
+  {t:'b',en:"Kimchi is delicious too.",ko:"김치{도} 맛있어요.",ch:["도","가도"],why:"도 replaces 가. 김치가 becomes 김치도."},
+  {t:'b',en:"I work at home too.",ko:"집에서{도} 일해요.",ch:["도","는"],why:"도 can sit after 에서: 집에서도 = \"at home too\"."}
+ ]},
+{title:"은/는 or 이/가?", level:1,
+ short:"은/는 = the topic, known info, general facts, contrast. 이/가 = new info, the answer to \"who/what\", question words, and with 있다/없다/좋다.",
+ lesson:[
+  "Both can sit on the subject, which is why they're confusing. Here's a simple way to choose.",
+  "<b>Use 은/는 when...</b><br>• you introduce yourself or set the topic: 저는 호주 사람이에요.<br>• you state a general fact: 고래는 포유류예요 (Whales are mammals).<br>• you contrast: 커피는 안 마셔요. 차는 마셔요. (Coffee I don't drink. Tea I do.)",
+  "<b>Use 이/가 when...</b><br>• it's new information or something you just noticed: 저기 버스가 와요! (There's the bus!)<br>• it answers \"who?\" or \"what?\": 누가 왔어요? 민수가 왔어요.<br>• there's a question word: 누가, 뭐가, 어디가 아파요?<br>• with 있다, 없다, 좋다, 싫다, 아프다 and similar describing words: 시간이 없어요, 드라마가 좋아요.",
+  "<b>A handy trick:</b> 은/는 puts the stress on what comes <b>after</b> it (the news is the rest of the sentence). 이/가 puts the stress on the word <b>itself</b> (the news is who or what).",
+  "You can even have both: 오빠는 키가 커요 = \"As for my brother, (his) height is big\" (He's tall)."],
+ ex:[["누가 왔어요? 민수가 왔어요.","Who came? Minsu came."],["저는 커피는 안 마셔요.","I don't drink coffee (unlike other things)."],["오빠는 키가 커요.","My brother is tall."]],
+ items:[
+  {t:'b',en:"Who came? MINSU came.",ko:"누가 왔어요? 민수{가} 왔어요.",ch:["는","가"],why:"The question was \"who?\", so the answer word is the new information. New info and answers to \"who\" take 이/가."},
+  {t:'b',en:"I'm Australian. (introducing yourself)",ko:"저{는} 호주 사람이에요.",ch:["는","가"],why:"Introducing yourself sets the topic: \"As for me...\". The news is the rest of the sentence, so 는."},
+  {t:'b',en:"I don't drink coffee. Tea, I do drink.",ko:"커피는 안 마셔요. 차{는} 마셔요.",ch:["는","가","를"],why:"You're contrasting tea with coffee. Contrast is a job for 은/는."},
+  {t:'b',en:"Where does it hurt?",ko:"어디{가} 아파요?",ch:["는","가"],why:"Question words like 어디, 누구 and 뭐 take 이/가, because they ask for new information."},
+  {t:'b',en:"Look, the bus is coming!",ko:"저기 버스{가} 와요!",ch:["는","가"],why:"Something you've just noticed is brand-new information, so 가."},
+  {t:'b',en:"Whales are mammals.",ko:"고래{는} 포유류예요.",ch:["는","가"],why:"A general fact about whales as a group takes 은/는."},
+  {t:'b',en:"I like K-dramas.",ko:"저는 한국 드라마{가} 좋아요.",ch:["가","를","는"],why:"좋다 means \"to be good / liked\", so the thing you like is the subject: \"(To me) K-dramas are good.\" With 좋아해요 (to like) you'd use 를: 드라마를 좋아해요."},
+  {t:'b',en:"What's your name?",ko:"이름{이} 뭐예요?",ch:["은","이"],why:"With a question word like 뭐, the thing you're asking about usually takes 이/가. You'll also hear 이름은 뭐예요, but 이름이 뭐예요 is the standard way to ask."},
+  {t:'b',en:"My brother is tall.",ko:"오빠는 키{가} 커요.",ch:["는","가"],why:"오빠는 is the topic (as for my brother) and 키가 is the subject of 커요 (height is big). Topic first, then the subject with 이/가."},
+  {t:'b',en:"Once upon a time, there lived a princess.",ko:"옛날에 공주{가} 살았어요.",ch:["는","가"],why:"The first time something appears in a story it's new information, so 가. After that, the story would switch to 공주는."}
+ ]},
+{title:"에 or 에서?", level:1,
+ short:"에 = to (a place), at (where something is), at (a time). 에서 = where an action happens, and \"from\" a place.",
+ lesson:[
+  "Both can mean \"at\" or \"in\", so ask yourself: <b>is something being done there?</b>",
+  "<b>에</b> is for:<br>• going or coming <b>to</b> a place: 학교에 가요.<br>• where something <b>is</b> (with 있다/없다): 집에 있어요.<br>• <b>time</b>: 세 시에, 주말에, 아침에.",
+  "<b>에서</b> is for:<br>• where an <b>action happens</b>: 학교에서 공부해요, 카페에서 커피를 마셔요.<br>• <b>from</b> a place: 호주에서 왔어요 (I came from Australia).",
+  "<b>Both work</b> with 살다 (to live): 서울에 살아요 and 서울에서 살아요 are both correct."],
+ ex:[["학교에 가요.","I go to school."],["학교에서 공부해요.","I study at school."],["세 시에 만나요.","Let's meet at three."]],
+ items:[
+  {t:'b',en:"I go to school.",ko:"학교{에} 가요.",ch:["에","에서"],why:"Going to a place uses 에."},
+  {t:'b',en:"I study at school.",ko:"학교{에서} 공부해요.",ch:["에","에서"],why:"Studying is an action happening at school, so 에서."},
+  {t:'b',en:"I'm at home.",ko:"집{에} 있어요.",ch:["에","에서"],why:"있어요 is about where you are, not something you're doing, so 에."},
+  {t:'b',en:"I rest at home.",ko:"집{에서} 쉬어요.",ch:["에","에서"],why:"Resting is something you do there, so 에서."},
+  {t:'b',en:"I drink coffee at a café.",ko:"카페{에서} 커피를 마셔요.",ch:["에","에서"]},
+  {t:'b',en:"Let's meet at three o'clock.",ko:"세 시{에} 만나요.",ch:["에","에서"],why:"Times always use 에."},
+  {t:'b',en:"I live in Seoul.",ko:"서울{에|에서} 살아요.",ch:["에","에서"],why:"Trick question: with 살다 (to live) both 에 and 에서 are correct."},
+  {t:'b',en:"I work at a company.",ko:"회사{에서} 일해요.",ch:["에","에서"]},
+  {t:'b',en:"I came from Australia.",ko:"호주{에서} 왔어요.",ch:["에","에서"],why:"에서 also means \"from\" a place."},
+  {t:'b',en:"What do you do on the weekend?",ko:"주말{에} 뭐 해요?",ch:["에","에서"],why:"주말 is a time, and times use 에."},
+  {t:'b',en:"Where is the bathroom?",ko:"화장실이 어디{에} 있어요?",ch:["에","에서"],why:"Asking where something is (있어요) uses 에."}
+ ]},
+{title:"Sentence endings: 다, 요, 습니다", level:1,
+ short:"The ending shows who you're talking to. 다 = dictionary/written, 요 = polite everyday, 습니다/ㅂ니다 = formal, no 요 = casual with friends.",
+ lesson:[
+  "Korean verbs change their ending depending on <b>who you're talking to</b>. The meaning stays the same.",
+  "<b>-다 (dictionary form):</b> 가다, 먹다, 좋다. This is how verbs appear in a dictionary. It's also used in writing (diaries, books, news articles) and when you exclaim to yourself: 날씨 좋다! (Nice weather!). You don't use it to talk politely to people.",
+  "<b>-아요/어요 (polite, 요 form):</b> 가요, 먹어요, 좋아요. Your everyday safe choice: strangers, shop staff, older people, coworkers.",
+  "<b>-ㅂ니다/습니다 (formal):</b> 갑니다, 먹습니다, 감사합니다. News, announcements, presentations, the army, very formal moments. After a vowel use ㅂ니다, after a consonant use 습니다. Questions end in ㅂ니까/습니까.",
+  "<b>Casual (반말):</b> drop the 요: 가, 먹어, 좋아. For close friends, younger people and partners. This is most of the dialogue in romantic K-dramas.",
+  "<b>Also check the word for \"I\":</b> polite speech uses 저 (제가), casual speech uses 나 (내가)."],
+ ex:[["먹다","to eat (dictionary)"],["먹어요","eat (polite)"],["먹습니다","eat (formal)"],["먹어","eat (casual)"]],
+ items:[
+  {t:'b',ctx:"To a shop assistant",en:"It's delicious.",ko:"{맛있어요}.",ch:["맛있어","맛있어요","맛있다"],why:"A shop assistant is a stranger, so the polite 요 form is the safe choice."},
+  {t:'b',ctx:"To your close friend",en:"I'm hungry.",ko:"나 {배고파}.",ch:["배고파","배고파요","배고픕니다"],why:"Close friends use casual speech: no 요. The 나 at the start is a clue too, since 나 is the casual \"I\"."},
+  {t:'b',ctx:"A newsreader",en:"It will rain tomorrow.",ko:"내일은 비가 {옵니다}.",ch:["와","와요","옵니다"],why:"News and announcements use the formal ㅂ니다/습니다 ending."},
+  {t:'b',ctx:"Writing in your diary",en:"Today was fun.",ko:"오늘은 {재미있었다}.",ch:["재미있었다","재미있었어요","재미있었어"],why:"Diaries, books and written stories use the plain -다 ending. It isn't talking to anyone."},
+  {t:'b',ctx:"To your boss after a meeting",en:"Thank you.",ko:"{감사합니다}.",ch:["고마워","감사합니다"],why:"Your boss needs formal or polite speech. 고마워 is casual."},
+  {t:'b',ctx:"To yourself, looking at the sky",en:"Wow, the weather's nice!",ko:"와, 날씨 {좋다}!",ch:["좋다","좋습니다","좋아요"],why:"When you exclaim to yourself, Koreans use the plain -다 form. 좋아요 or 좋습니다 would sound like you're talking to someone."},
+  {t:'b',ctx:"To a new coworker",en:"I'm Renee.",ko:"{저는} 르네예요.",ch:["나는","저는"],why:"With a coworker you'd use polite speech, and polite speech uses 저 for \"I\"."},
+  {t:'b',ctx:"To your boyfriend",en:"I miss you.",ko:"보고 {싶어}.",ch:["싶어","싶습니다"],why:"Partners talk casually, so no 요. 싶습니다 would sound like a formal letter."},
+  {t:'b',ctx:"Dictionary form",en:"What's the dictionary form of 먹어요?",ko:"{먹다}",ch:["먹다","먹어","먹요"],why:"Take off the ending (어요) and add 다. The dictionary form is the version you look up."},
+  {t:'b',ctx:"Dictionary form",en:"What's the dictionary form of 마셔요 (drink)?",ko:"{마시다}",ch:["마셔다","마시다","마시요"],why:"마셔요 is 마시 + 어요 squashed together. Unsquash it and add 다: 마시다."},
+  {t:'b',ctx:"A teacher, at the end of a presentation",en:"Do you have any questions?",ko:"질문 {있습니까}?",ch:["있어","있습니까"],why:"Formal questions end in -습니까 (after a consonant) or -ㅂ니까 (after a vowel)."}
+ ]},
+{title:"Making the 요 form", level:1,
+ short:"Drop 다. If the last vowel is ㅏ or ㅗ add 아요, otherwise add 어요. 하다 becomes 해요. Vowels squash together: 가아요 → 가요, 보아요 → 봐요, 마시어요 → 마셔요.",
+ lesson:[
+  "To make the everyday polite present tense:",
+  "<b>1.</b> Start with the dictionary form and drop 다: 먹다 → 먹.",
+  "<b>2.</b> Look at the <b>last vowel</b>. If it's <b>ㅏ or ㅗ</b>, add <b>아요</b> (좋 → 좋아요). Anything else, add <b>어요</b> (먹 → 먹어요).",
+  "<b>3.</b> 하다 is special: it always becomes <b>해요</b> (공부하다 → 공부해요).",
+  "<b>4.</b> When two vowels meet they <b>squash together</b>:<br>가 + 아요 → <b>가요</b><br>오 + 아요 → <b>와요</b><br>보 + 아요 → <b>봐요</b><br>마시 + 어요 → <b>마셔요</b><br>배우 + 어요 → <b>배워요</b>",
+  "Drop the 요 and you get the casual form: 가, 와, 먹어, 해."],
+ ex:[["먹다 → 먹어요","eat"],["좋다 → 좋아요","be good"],["보다 → 봐요","see"],["하다 → 해요","do"]],
+ items:[
+  {t:'b',en:"I go to school. (가다)",ko:"학교에 {가요}.",ch:["가아요","가요","가어요"],why:"가 ends in ㅏ, so it takes 아요. 가 + 아요 squashes to 가요."},
+  {t:'b',en:"I eat bread. (먹다)",ko:"빵을 {먹어요}.",ch:["먹아요","먹어요"],why:"The last vowel in 먹 is ㅓ, not ㅏ or ㅗ, so 어요."},
+  {t:'b',en:"It's good. (좋다)",ko:"{좋아요}.",ch:["좋아요","좋어요"],why:"The last vowel in 좋 is ㅗ, so 아요."},
+  {t:'b',en:"What are you doing? (하다)",ko:"뭐 {해요}?",ch:["하요","해요","하아요"],why:"하다 always becomes 해요."},
+  {t:'b',en:"I study Korean. (공부하다)",ko:"한국어를 {공부해요}.",ch:["공부해요","공부하요"],why:"Every 하다 verb ends in 해요."},
+  {t:'b',en:"I watch dramas. (보다)",ko:"드라마를 {봐요}.",ch:["보요","봐요","보어요"],why:"보 ends in ㅗ, so 아요. 보 + 아요 squashes to 봐요."},
+  {t:'b',en:"My friend is coming. (오다)",ko:"친구가 {와요}.",ch:["오요","와요","와아요"],why:"오 + 아요 squashes to 와요."},
+  {t:'b',en:"I drink coffee every day. (마시다)",ko:"매일 커피를 {마셔요}.",ch:["마시요","마셔요","마사요"],why:"마시 ends in ㅣ, so 어요. ㅣ + ㅓ squashes to ㅕ: 마셔요."},
+  {t:'b',en:"I learn Korean. (배우다)",ko:"한국어를 {배워요}.",ch:["배우요","배워요","배와요"],why:"배우 ends in ㅜ, so 어요. ㅜ + ㅓ squashes to ㅝ: 배워요."},
+  {t:'b',en:"I read a book. (읽다)",ko:"책을 {읽어요}.",ch:["읽아요","읽어요"],why:"The vowel in 읽 is ㅣ, so 어요."},
+  {t:'b',en:"I live in Brisbane. (살다)",ko:"브리즈번에 {살아요}.",ch:["살아요","살어요"],why:"살 has ㅏ, so 아요."}
+ ]},
+{title:"이에요/예요: to be", level:1, pair:["이에요","예요"],
+ short:"Noun + 이에요 after a consonant, 예요 after a vowel. \"Not\" is 이/가 아니에요. Casual: 이야/야.",
+ lesson:[
+  "To say \"X is Y\" with a noun, add 이에요 or 예요 to the noun.",
+  "<b>After a consonant:</b> 이에요 (학생이에요). <b>After a vowel:</b> 예요 (의사예요, 친구예요).",
+  "<b>To say \"not\":</b> use 아니에요, with 이/가 on the noun: 학생이 아니에요 (I'm not a student).",
+  "<b>Casual:</b> 이야 after a consonant, 야 after a vowel: 비밀이야 (It's a secret), 친구야 (We're friends).",
+  "<b>Formal:</b> 입니다 after anything: 학생입니다."],
+ ex:[["학생이에요.","I'm a student."],["친구예요.","(He's) my friend."],["비밀이야.","It's a secret. (casual)"]],
+ items:[
+  {t:'b',en:"I'm a student.",ko:"저는 학생{이에요}.",ch:["이에요","예요"]},
+  {t:'b',en:"This is coffee.",ko:"이거 커피{예요}.",ch:["이에요","예요"]},
+  {t:'b',en:"He's my friend.",ko:"제 친구{예요}.",ch:["이에요","예요"]},
+  {t:'b',en:"This is our house.",ko:"여기가 우리 집{이에요}.",ch:["이에요","예요"]},
+  {t:'b',en:"I'm a doctor.",ko:"저는 의사{예요}.",ch:["이에요","예요"]},
+  {t:'b',en:"This is my bag.",ko:"이건 제 가방{이에요}.",ch:["이에요","예요"]},
+  {t:'b',en:"I'm not a student.",ko:"저는 학생{이} 아니에요.",ch:["이","가","은"],why:"아니에요 takes 이/가 on the noun. 학생 ends in a consonant, so 이."},
+  {t:'b',en:"This isn't mine.",ko:"이거 제 거{가} 아니에요.",ch:["이","가"],why:"아니에요 takes 이/가. 거 ends in a vowel, so 가."},
+  {t:'b',en:"It's fate. (casual)",ko:"운명{이야}.",ch:["이야","야"],why:"The casual \"it is\" is 이야 after a consonant and 야 after a vowel."},
+  {t:'b',en:"We're friends. (casual)",ko:"우리는 친구{야}.",ch:["이야","야"],why:"친구 ends in a vowel, so 야."}
+ ]},
+{title:"안, 못 and 없어요", level:1,
+ short:"안 = don't (you choose not to). 못 = can't. Both go right before the verb, and before 하다 in 하다 verbs: 공부 안 해요.",
+ lesson:[
+  "<b>안</b> = don't / doesn't / not. It's a choice or just a fact: 고기를 안 먹어요 (I don't eat meat).",
+  "<b>못</b> = can't. Something stops you: 수영 못 해요 (I can't swim). 못 잤어요 (I couldn't sleep).",
+  "<b>Where it goes:</b> right before the verb. With 하다 verbs like 공부하다, it goes <b>between</b> the noun and 하다: 공부 <b>안</b> 해요, not 안 공부해요.",
+  "<b>Special words:</b> some verbs have their own opposite instead of 안.<br>• 알아요 (know) → <b>몰라요</b> (don't know), never 안 알아요.<br>• 있어요 (there is) → <b>없어요</b> (there isn't), never 안 있어요.",
+  "You'll also see -지 않아요 (= 안) and -지 못해요 (= 못). They mean the same but sound a bit more formal: 비싸지 않아요 = 안 비싸요."],
+ ex:[["안 먹어요.","I don't eat (it)."],["못 먹어요.","I can't eat (it)."],["몰라요.","I don't know."]],
+ items:[
+  {t:'b',en:"I don't eat meat. (I'm vegetarian)",ko:"고기를 {안} 먹어요.",ch:["안","못"],why:"It's your choice not to eat it, so 안."},
+  {t:'b',en:"I can't swim.",ko:"수영 {못} 해요.",ch:["안","못"],why:"You're not able to, so 못. Notice it goes between 수영 and 해요."},
+  {t:'b',en:"It was noisy, so I couldn't sleep.",ko:"시끄러워서 잠을 {못} 잤어요.",ch:["안","못"],why:"Something stopped you sleeping, so 못."},
+  {t:'b',en:"I don't drink alcohol.",ko:"술을 {안} 마셔요.",ch:["안","못"]},
+  {t:'b',en:"I don't study on weekends.",ko:"주말에 {공부 안 해요}.",ch:["안 공부해요","공부 안 해요"],why:"With 하다 verbs, 안 goes right before 하다: 공부 안 해요."},
+  {t:'b',en:"I'm busy, so I can't go today.",ko:"바빠서 오늘은 {못} 가요.",ch:["안","못"]},
+  {t:'b',en:"It's not spicy.",ko:"{안} 매워요.",ch:["안","못"],why:"Describing words use 안. 못 is about ability, and food can't have abilities!"},
+  {t:'b',en:"I don't know.",ko:"{몰라요}.",ch:["안 알아요","몰라요","못 알아요"],why:"알다 (to know) has its own opposite: 모르다. 몰라요 = I don't know."},
+  {t:'b',en:"I don't have time.",ko:"시간이 {없어요}.",ch:["안 있어요","없어요"],why:"있다 has its own opposite: 없다. Never say 안 있어요."},
+  {t:'b',en:"I can't speak Korean well yet.",ko:"아직 한국어를 잘 {못} 해요.",ch:["안","못"],why:"잘 못 해요 = \"can't do it well\". It's the usual humble way to talk about your skills."}
+ ]},
+{title:"Word order: the verb goes last", level:2,
+ short:"The verb always goes last. The usual order is who → what → verb. Particles show each word's job, so the middle can move, but the verb can't.",
+ lesson:[
+  "English says \"I eat rice\". Korean says \"I rice eat\": <b>저는 밥을 먹어요</b>.",
+  "<b>The one rule that never bends:</b> the verb (or describing word) goes <b>last</b>.",
+  "The usual order is: <b>who (은/는, 이/가) → what (을/를) → verb</b>.",
+  "Because the particles show each word's job, you can move the middle words around and still be understood. 밥을 저는 먹어요 is possible, just less usual. The verb still stays at the end.",
+  "In real conversation Koreans often <b>drop</b> \"I\" and \"you\", and drop particles too: 나 너 좋아해 (I like you), 밥 먹었어? (Did you eat?)."],
+ ex:[["저는 밥을 먹어요.","I eat rice."],["친구가 영화를 봐요.","My friend watches a movie."],["나 너 좋아해.","I like you. (casual)"]],
+ items:[
+  {t:'o',en:"I eat rice.",w:["저는","밥을","먹어요"],why:"Who (저는), what (밥을), then the verb last (먹어요)."},
+  {t:'o',en:"My friend watches a movie.",w:["친구가","영화를","봐요"],why:"Who, what, verb. The verb 봐요 always goes at the end."},
+  {t:'o',en:"I love you.",w:["나는","너를","사랑해"],why:"I (나는), you (너를), love (사랑해). Literally \"I you love\"."},
+  {t:'o',en:"I like you. (casual, no particles)",w:["나","너","좋아해"],why:"In casual speech particles get dropped. Order does the work: the first person is the one who likes, the second is liked."},
+  {t:'o',en:"I study Korean.",w:["저는","한국어를","공부해요"]},
+  {t:'o',en:"My younger sibling reads a book.",w:["동생이","책을","읽어요"]},
+  {t:'o',en:"My (older) brother likes kimchi.",w:["오빠는","김치를","좋아해요"]},
+  {t:'o',en:"I don't know that person.",w:["저는","그 사람을","몰라요"],why:"그 사람을 (that person) is the object, so it sits before the verb 몰라요."}
+ ]},
+{title:"Word order: when, where, what", level:2,
+ short:"Time usually comes first, then the place, then the object, then the verb. 안/못 sit right before the verb.",
+ lesson:[
+  "When a sentence has more pieces, the usual order is:",
+  "<b>(Who) → When → Where → (With whom) → What → Verb</b>",
+  "어제 서울에서 친구를 만났어요 = \"Yesterday, in Seoul, (I) met a friend.\"",
+  "<b>Time first</b> is very common: 오늘, 내일, 주말에 often open the sentence, even before 저는.",
+  "<b>Little words</b> like 같이 (together), 잘 (well), 자주 (often) go right before what they describe. <b>안</b> and <b>못</b> go right before the verb: 고기를 안 먹어요, 잘 못 자요."],
+ ex:[["저는 내일 학교에 가요.","I'm going to school tomorrow."],["주말에 친구하고 드라마를 봐요.","On weekends I watch dramas with friends."],["잠을 잘 못 자요.","I can't sleep well."]],
+ items:[
+  {t:'o',en:"I'm going to school tomorrow.",w:["저는","내일","학교에","가요"],alt:[["내일","저는","학교에","가요"]],why:"Who, when, where, verb. Time words can also go first: 내일 저는 학교에 가요."},
+  {t:'o',en:"I drink coffee at a café every day.",w:["저는","매일","카페에서","커피를","마셔요"],alt:[["매일","저는","카페에서","커피를","마셔요"]],why:"When (매일), where (카페에서), what (커피를), then the verb."},
+  {t:'o',en:"Let's eat together today.",w:["오늘","같이","밥","먹자"],why:"When (오늘), how (같이), what (밥), verb (먹자)."},
+  {t:'o',en:"I met a friend in Seoul yesterday.",w:["어제","서울에서","친구를","만났어요"],why:"When, where, who you met, verb."},
+  {t:'o',en:"I study Korean at home in the evening.",w:["저녁에","집에서","한국어를","공부해요"],why:"Time (저녁에), place (집에서), object (한국어를), verb."},
+  {t:'o',en:"I don't eat meat.",w:["저는","고기를","안","먹어요"],why:"안 goes right before the verb, after the object."},
+  {t:'o',en:"I can't sleep well.",w:["잠을","잘","못","자요"],why:"잘 (well) and 못 (can't) both come right before the verb, in that order: 잘 못 자요."},
+  {t:'o',en:"On weekends I watch K-dramas with my friend.",w:["주말에","친구하고","한국 드라마를","봐요"],why:"When, with whom, what, verb."}
+ ]},
+{title:"Describing words and questions", level:2,
+ short:"Describing words go before the noun and change shape: 예쁘다 → 예쁜 꽃, 좋다 → 좋은 사람, 맛있다 → 맛있는 음식. Question words sit where the answer would go.",
+ lesson:[
+  "<b>Describing a noun:</b> the describing word goes <b>before</b> the noun, and its ending changes:",
+  "• Ends in a vowel: add <b>ㄴ</b>. 예쁘다 → <b>예쁜</b> 꽃 (a pretty flower), 크다 → <b>큰</b> 집 (a big house).<br>• Ends in a consonant: add <b>은</b>. 좋다 → <b>좋은</b> 사람 (a good person).<br>• Anything with 있다/없다: add <b>는</b>. 맛있다 → <b>맛있는</b> 음식, 재미없다 → <b>재미없는</b> 드라마.",
+  "<b>Questions keep the same order</b> as the answer. The question word sits where the answer goes:<br>어디 가요? (Where are you going?) → 학교에 가요. (I'm going to school.)<br>뭐 먹어요? (What are you eating?) → 라면 먹어요.",
+  "Spoken questions often look exactly like statements. Your voice going up at the end makes it a question."],
+ ex:[["예쁜 꽃","a pretty flower"],["좋은 사람","a good person"],["맛있는 음식","delicious food"]],
+ items:[
+  {t:'b',en:"a good person",ko:"{좋은} 사람",ch:["좋은","좋는","좋아"],why:"좋다 ends in a consonant (좋), so add 은."},
+  {t:'b',en:"delicious food",ko:"{맛있는} 음식",ch:["맛있은","맛있는","맛있어"],why:"Anything ending in 있다 or 없다 takes 는."},
+  {t:'b',en:"a pretty flower",ko:"{예쁜} 꽃",ch:["예쁜","예쁘는","예뻐"],why:"예쁘다 ends in a vowel, so add ㄴ under it: 예쁜."},
+  {t:'b',en:"a boring drama",ko:"{재미없는} 드라마",ch:["재미없은","재미없는"],why:"재미없다 ends in 없다, so it takes 는."},
+  {t:'b',en:"a big house",ko:"{큰} 집",ch:["큰","크는","커"],why:"크다 ends in a vowel, so add ㄴ: 큰."},
+  {t:'o',en:"Where are you going now?",w:["지금","어디","가요"],alt:[["어디","지금","가요"]],why:"The question word 어디 sits where the place would go in the answer (지금 학교에 가요)."},
+  {t:'o',en:"Who is that person?",w:["저 사람은","누구예요"],why:"The topic first (저 사람은), then the question word with \"is\" (누구예요)."},
+  {t:'o',en:"I want to watch a fun drama.",w:["재미있는","드라마를","보고 싶어요"],why:"The describing word (재미있는) goes right before its noun (드라마를). The verb goes last."},
+  {t:'o',en:"She's a really kind person.",w:["정말","착한","사람이에요"],why:"정말 (really) describes 착한 (kind), and 착한 describes 사람. Each describing word goes right before the thing it describes."}
+ ]},
+{title:"Past, future and promises", level:2,
+ short:"Past: 았어요/었어요/했어요. Plans: -(으)ㄹ 거예요. A promise or offer to the listener: -(으)ㄹ게요. Asking what someone wants: -(으)ㄹ래요?",
+ lesson:[
+  "<b>Past tense:</b> same rule as the 요 form. ㅏ/ㅗ → <b>았어요</b>, anything else → <b>었어요</b>, 하다 → <b>했어요</b>. 가다 → 갔어요, 먹다 → 먹었어요, 공부하다 → 공부했어요.",
+  "<b>-(으)ㄹ 거예요</b> = will / going to. Plans and predictions: 내일 영화를 볼 거예요 (I'm going to watch a movie tomorrow).",
+  "<b>-(으)ㄹ게요</b> = I'll (for you). A promise or an offer that involves the person you're talking to: 제가 할게요 (I'll do it), 기다릴게요 (I'll wait). You can only use it about yourself, never in a question.",
+  "<b>-(으)ㄹ래요</b> = want to / will you? Asking or saying what someone feels like doing: 커피 마실래요? (Do you want coffee?)",
+  "After a consonant add 으 first: 먹을 거예요, 먹을게요, 먹을래요."],
+ ex:[["갔어요.","I went."],["갈 거예요.","I'm going to go."],["갈게요.","I'll go. (promise)"],["갈래요?","Do you want to go?"]],
+ items:[
+  {t:'b',en:"I went to Seoul yesterday.",ko:"어제 서울에 {갔어요}.",ch:["가요","갔어요","갈 거예요"],why:"어제 (yesterday) tells you it's past. 가 + 았어요 squashes to 갔어요."},
+  {t:'b',en:"I already ate.",ko:"벌써 밥 {먹었어요}.",ch:["먹어요","먹었어요","먹을게요"],why:"벌써 (already) means it's finished: past tense. 먹 takes 었어요."},
+  {t:'b',en:"I'm going to watch a movie tomorrow.",ko:"내일 영화를 {볼 거예요}.",ch:["봤어요","볼 거예요","볼래요"],why:"A plan for tomorrow, so -ㄹ 거예요."},
+  {t:'b',en:"I'll call you. (a promise)",ko:"제가 {전화할게요}.",ch:["전화할게요","전화할 거예요"],why:"You're promising the listener, so -ㄹ게요. 전화할 거예요 is just stating a plan."},
+  {t:'b',en:"Do you want some coffee?",ko:"커피 {마실래요}?",ch:["마실래요","마실게요"],why:"Asking what someone feels like doing uses -ㄹ래요. -ㄹ게요 can never be a question."},
+  {t:'b',en:"I studied a lot.",ko:"많이 {공부했어요}.",ch:["공부했어요","공부할게요"],why:"하다 in the past is 했어요."},
+  {t:'b',en:"I'll wait for you. (a promise)",ko:"{기다릴게요}.",ch:["기다릴게요","기다릴래요"],why:"A promise to the listener: -ㄹ게요. A K-drama favourite."},
+  {t:'b',en:"What are you going to do this weekend?",ko:"주말에 뭐 {할 거예요}?",ch:["할게요","할 거예요"],why:"You're asking about someone else's plans. -ㄹ게요 only works for your own promises, so use -ㄹ 거예요."},
+  {t:'b',en:"I'm going to eat bibimbap.",ko:"비빔밥을 {먹을 거예요}.",ch:["먹을 거예요","먹 거예요"],why:"먹 ends in a consonant, so add 으 before ㄹ: 먹을 거예요."}
+ ]},
+{title:"Let's, please and don't", level:2,
+ short:"Let's: -자 (casual), -아요/어요 (polite), -(으)ㅂ시다 (formal, to a group). Please do: -(으)세요, -아/어 주세요. Don't: -지 마 / -지 마세요.",
+ lesson:[
+  "<b>Let's...</b><br>• Casual: <b>-자</b>. 가자! 먹자!<br>• Polite: the normal 요 form works. 같이 가요 can mean \"Let's go together.\"<br>• Formal, to a group: <b>-(으)ㅂ시다</b>. 시작합시다. Be careful: it can sound bossy to someone older than you.",
+  "<b>Please do...</b><br>• <b>-(으)세요</b>: a polite request. 앉으세요 (Please sit down).<br>• <b>-아/어 주세요</b>: please do it <b>for me</b>. 도와주세요 (Please help me). Casual: -아/어 줘.",
+  "<b>Don't...</b><br>• Add <b>-지 마</b> (casual) or <b>-지 마세요</b> (polite) to the verb stem: 울지 마 (Don't cry), 걱정하지 마세요 (Don't worry)."],
+ ex:[["가자!","Let's go! (casual)"],["앉으세요.","Please sit down."],["울지 마.","Don't cry."]],
+ items:[
+  {t:'b',ctx:"To your friend",en:"Let's go!",ko:"{가자}!",ch:["가자","갑시다","가세요"],why:"Casual \"let's\" is -자."},
+  {t:'b',ctx:"To a coworker, politely",en:"Let's eat together.",ko:"같이 {먹어요}.",ch:["먹자","먹어요"],why:"In polite speech the normal 요 form doubles as \"let's\". 먹자 would be too casual for a coworker."},
+  {t:'b',ctx:"A waiter to a customer",en:"Please sit here.",ko:"여기 {앉으세요}.",ch:["앉아","앉으세요"],why:"A polite request uses -(으)세요. 앉 ends in a consonant, so 으세요."},
+  {t:'b',ctx:"To a stranger",en:"Please help me.",ko:"{도와주세요}.",ch:["도와줘","도와주세요"],why:"You're asking a stranger to do something for you: -아/어 주세요."},
+  {t:'b',ctx:"To your best friend",en:"Don't cry.",ko:"울지 {마}.",ch:["마","마세요","않아"],why:"Casual \"don't\" is -지 마."},
+  {t:'b',ctx:"To a customer",en:"Don't worry.",ko:"걱정하지 {마세요}.",ch:["마","마세요"],why:"Polite \"don't\" is -지 마세요."},
+  {t:'b',ctx:"On the phone to a customer",en:"Please wait a moment.",ko:"잠깐만 {기다려 주세요}.",ch:["기다려 줘","기다려 주세요"],why:"Polite request for the listener to do something for you."},
+  {t:'b',ctx:"A team leader to the team",en:"Let's begin.",ko:"{시작합시다}.",ch:["시작하자","시작합시다"],why:"A leader speaking to a group can use the formal -(으)ㅂ시다."}
+ ]},
+{title:"And, with: 와/과, 하고, (이)랑", level:2, pair:["과","와"],
+ short:"All mean \"and\" between nouns, or \"with\". 와/과 = formal/written (과 after a consonant). 하고 = everyday. 랑/이랑 = casual (이랑 after a consonant).",
+ lesson:[
+  "Korean has three ways to say <b>and</b> (between nouns) or <b>with</b>. They mean the same thing; the difference is how formal they sound.",
+  "<b>와/과</b>: formal and written (menus, signs, news). 와 after a <b>vowel</b>, 과 after a <b>consonant</b>. Careful: this is backwards from 이/가, so it trips people up.",
+  "<b>하고</b>: everyday speech. Same form after anything: 친구하고, 동생하고.",
+  "<b>랑/이랑</b>: casual and friendly. 랑 after a vowel, 이랑 after a consonant. Very common in dramas: 나랑 사귀자 (Go out with me)."],
+ ex:[["커피와 빵","coffee and bread (menu)"],["친구하고 영화 봤어요.","I saw a movie with a friend."],["나랑 같이 가.","Come with me. (casual)"]],
+ items:[
+  {t:'b',ctx:"On a café menu",en:"coffee and bread",ko:"커피{와} 빵",ch:["와","과"]},
+  {t:'b',ctx:"In a textbook",en:"a book and a pen",ko:"책{과} 펜",ch:["와","과"]},
+  {t:'b',ctx:"In writing",en:"Mum and Dad",ko:"엄마{와} 아빠",ch:["와","과"]},
+  {t:'b',ctx:"In writing",en:"the teacher and the students",ko:"선생님{과} 학생들",ch:["와","과"]},
+  {t:'b',ctx:"Casual",en:"I saw a movie with my friend.",ko:"친구{랑} 영화 봤어.",ch:["랑","이랑"],why:"친구 ends in a vowel, so 랑."},
+  {t:'b',ctx:"Casual",en:"I live with my younger sibling.",ko:"동생{이랑} 같이 살아.",ch:["랑","이랑"],why:"동생 ends in a consonant (ㅇ), so 이랑."},
+  {t:'b',ctx:"Casual",en:"kimchi and rice",ko:"김치{랑} 밥",ch:["랑","이랑"],why:"김치 ends in a vowel, so 랑."},
+  {t:'b',ctx:"Polite",en:"Who are you going with?",ko:"누구{랑|하고} 가요?",ch:["랑","이랑","과"],why:"누구 ends in a vowel, so 랑. 하고 also works. 과 is wrong twice: it needs a consonant before it, and it's too formal here."},
+  {t:'b',ctx:"Polite, everyday",en:"I had dinner with my (older) brother.",ko:"오빠{하고} 저녁을 먹었어요.",ch:["하고","과"],why:"하고 works after anything. 과 only goes after a consonant, and 오빠 ends in a vowel."}
+ ]},
+{title:"Joining sentences: 고, 아서, 지만, 면", level:2,
+ short:"-고 = and (then). -아서/어서 = so, because. -지만 = but. -(으)면 = if, when. The joining ending goes on the first verb; the last verb carries the tense and politeness.",
+ lesson:[
+  "To join two sentences, change the ending of the <b>first</b> verb. The <b>last</b> verb keeps the normal ending (요, past tense, and so on).",
+  "<b>-고</b> = and / and then. 밥을 먹고 커피를 마셔요 (I eat and then drink coffee).",
+  "<b>-아서/어서</b> = so / because. 피곤해서 잤어요 (I was tired, so I slept). Same vowel rule as the 요 form: 하다 → 해서, 가다 → 가서. <b>Never put past tense on 아서/어서:</b> say 피곤해서, not 피곤했어서.",
+  "<b>-지만</b> = but. 맛있지만 비싸요 (It's delicious but expensive).",
+  "<b>-(으)면</b> = if / when. 시간이 있으면 만나요 (If you have time, let's meet). After a consonant add 으: 있으면. After a vowel just 면: 오면."],
+ ex:[["먹고 마셔요.","eat and (then) drink"],["피곤해서 잤어요.","I was tired, so I slept."],["맛있지만 비싸요.","Delicious but expensive."]],
+ items:[
+  {t:'b',en:"I eat, and then I drink coffee.",ko:"밥을 먹{고} 커피를 마셔요.",ch:["고","어서","지만"],why:"-고 links two actions: \"and then\"."},
+  {t:'b',en:"I was tired, so I went to bed early.",ko:"{피곤해서} 일찍 잤어요.",ch:["피곤해서","피곤했어서","피곤하지만"],why:"\"So / because\" is -아서/어서, and it never takes past tense. The past is shown by 잤어요 at the end."},
+  {t:'b',en:"It's delicious but expensive.",ko:"맛있{지만} 비싸요.",ch:["고","지만","으면"],why:"-지만 = but."},
+  {t:'b',en:"If you have time, let's meet.",ko:"시간이 있{으면} 만나요.",ch:["으면","면"],why:"있 ends in a consonant, so add 으 first: 있으면."},
+  {t:'b',en:"If it rains, I'll stay home.",ko:"비가 오{면} 집에 있을 거예요.",ch:["으면","면"],why:"오 ends in a vowel, so just 면."},
+  {t:'b',en:"Korean is hard but fun.",ko:"한국어는 어렵{지만} 재미있어요.",ch:["고","지만"]},
+  {t:'b',en:"I was hungry, so I ate ramen.",ko:"{배고파서} 라면을 먹었어요.",ch:["배고파서","배고프고","배고프지만"],why:"Being hungry is the reason, so -아서/어서."},
+  {t:'b',en:"I'm going to Seoul and meeting a friend.",ko:"서울에 {가서} 친구를 만날 거예요.",ch:["가서","가고"],why:"When the second action happens at the place you went to, Koreans use -아서/어서: \"go (there) and meet\". 가고 would sound like two separate trips."}
+ ]}
+];
+
+/* ===== SETTINGS ===== */
+const QUIZ_SIZE = 10;        // questions in a normal quiz
+const NEW_PER_QUIZ = 6;      // most new questions in one quiz
+const REVIEW_EVERY = 5;      // every 5th quiz is a review round
+const TO_LEARN = 2;          // right this many times = learned
+const KEY = 'koreanGrammar.v1';
+
+/* ===== SET UP ===== */
+const ITEMS = [], BY_ID = {};
+UNITS.forEach((u, ui) => {
+  u.ids = [];
+  u.items.forEach((it, ii) => {
+    it.id = 'u' + ui + '-' + ii; it.unit = ui; it.level = u.level;
+    if(it.t === 'b'){
+      const m = it.ko.match(/\{([^}]*)\}/);
+      it.answers = m[1].split('|');
+      it.full = it.ko.replace(/\{([^}]*)\}/, (_, a) => a.split('|')[0]);
+      it.before = it.ko.slice(0, m.index); it.after = it.ko.slice(m.index + m[0].length);
+    } else {
+      it.answers = [it.w, ...(it.alt || [])];
+      it.full = it.w.join(' ') + (/[?]$/.test(it.en) ? '?' : '.');
+    }
+    ITEMS.push(it); BY_ID[it.id] = it; u.ids.push(it.id);
+  });
+});
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const L1N = UNITS.findIndex(u => u.level === 2);
+const unitNo = ui => ui + 1;
+
+/* ===== HANGUL HELPERS ===== */
+const isSyl = c => c >= '가' && c <= '힣';
+const JONG = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const finalOf = c => isSyl(c) ? (c.charCodeAt(0) - 0xAC00) % 28 : 0;
+// Romanisation (a guide, close to how it sounds)
+const CHO = ['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'];
+const JUNG = ['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i'];
+const CODA = ['','k','k','k','n','n','n','t','l','k','m','l','l','l','p','l','m','p','p','t','t','ng','t','t','k','t','p','t'];
+const LINK = [['',''],['','g'],['','kk'],['k','s'],['','n'],['n','j'],['','n'],['','d'],['','r'],['l','g'],['l','m'],['l','b'],['l','s'],['l','t'],['l','p'],['','r'],['','m'],['','b'],['p','s'],['','s'],['','ss'],['ng',''],['','j'],['','ch'],['','k'],['','t'],['','p'],['','']];
+function romanize(text){
+  let out = '';
+  const chars = [...text];
+  const parts = chars.map(c => { if(!isSyl(c)) return null; const n = c.charCodeAt(0) - 0xAC00; return {i: Math.floor(n/588), v: Math.floor((n%588)/28), f: n%28}; });
+  const ini = parts.map(p => p ? CHO[p.i] : null);
+  for(let k = 0; k < chars.length; k++){
+    const p = parts[k];
+    if(!p){ out += chars[k]; continue; }
+    let coda = CODA[p.f];
+    const nx = parts[k+1];
+    if(nx && p.f){
+      if(nx.i === 11){ // next starts with silent ㅇ: the sound carries over
+        let [stay, move] = LINK[p.f];
+        if(nx.v === 20 && p.f === 25) move = 'ch';          // 같이 → gachi
+        if(nx.v === 20 && p.f === 7) move = 'j';            // 굳이 → guji
+        coda = stay; ini[k+1] = move;
+      } else if(p.f === 27 || p.f === 6 || p.f === 15){   // ㅎ, ㄶ, ㅀ
+        const base = p.f === 6 ? 'n' : p.f === 15 ? 'l' : '';
+        if(nx.i === 0){ coda = base; ini[k+1] = 'k'; } else if(nx.i === 3){ coda = base; ini[k+1] = 't'; } else if(nx.i === 12){ coda = base; ini[k+1] = 'ch'; } else if(nx.i === 2){ coda = base || 'n'; }
+      } else if(nx.i === 18 && ['k','t','p'].includes(coda)){ ini[k+1] = coda; coda = ''; }   // 축하 → chuka
+      else if(nx.i === 2 || nx.i === 6){ coda = {k:'ng', t:'n', p:'m'}[coda] || coda; if(coda === 'l' && nx.i === 2) ini[k+1] = 'l'; }   // 합니다 → hamnida
+      else if(nx.i === 5){ if(coda === 'l') ini[k+1] = 'l'; else if(coda === 'n') { coda = 'l'; ini[k+1] = 'l'; } else ini[k+1] = 'n'; }
+    }
+    out += ini[k] + JUNG[p.v] + coda;
+  }
+  return out;
+}
+
+/* ===== SAVING ===== */
+const fresh = () => ({items:{}, retry:[], quizzes:0, autoSpeak:true, rate:0.8, showChoices:true, showRom:true, current:null, savedAt:0, seenRules:{}});
+let state = (() => { try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.items) return Object.assign(fresh(), s); }catch(e){} return fresh(); })();
+function save(){ state.savedAt = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') save(); });
+const rec = id => state.items[id];
+const ensure = id => state.items[id] || (state.items[id] = {correct:0, learned:false, seen:0, wrong:0});
+const isLearned = id => !!(rec(id) && rec(id).learned);
+function unitStats(ui){ const ids = UNITS[ui].ids; return {total: ids.length, learned: ids.filter(isLearned).length, started: ids.filter(id => rec(id)).length}; }
+
+/* ===== BUILDING QUIZZES ===== */
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const roundDue = () => state.quizzes > 0 && (state.quizzes + 1) % REVIEW_EVERY === 0;
+function weakest(pool, n){
+  return pool.filter(i => rec(i.id)).sort((a,b) => (rec(b.id).wrong - rec(a.id).wrong) || (rec(a.id).correct - rec(b.id).correct)).slice(0, n).map(i => i.id);
+}
+function buildLearnQuiz(){
+  const pick = [], add = id => { if(BY_ID[id] && !pick.includes(id) && pick.length < QUIZ_SIZE) pick.push(id); };
+  state.retry.forEach(add);
+  ITEMS.filter(i => rec(i.id) && !rec(i.id).learned).forEach(i => add(i.id));
+  let n = 0;
+  ITEMS.filter(i => !rec(i.id)).forEach(i => { if(n < NEW_PER_QUIZ && pick.length < QUIZ_SIZE){ add(i.id); n++; } });
+  shuffle(ITEMS.filter(i => isLearned(i.id))).forEach(i => add(i.id));
+  ITEMS.filter(i => !rec(i.id)).forEach(i => add(i.id));   // early on, fill up with more new ones
+  // keep new ones from the same unit together, so the rule makes sense
+  return pick.sort((a,b) => BY_ID[a].unit - BY_ID[b].unit || Math.random() - .5);
+}
+function buildReviewRound(){ return shuffle(weakest(ITEMS, 12)); }
+
+/* ===== MARKING ===== */
+const clean = s => String(s).toLowerCase().replace(/[^a-z]/g,'');
+function canon(s){
+  s = clean(s);
+  [[/sh/g,'s'],[/yeo/g,'yo'],[/eo/g,'o'],[/eu/g,'u'],[/ee/g,'i'],[/oo/g,'u'],[/ae/g,'e'],[/wo/g,'wo'],[/g/g,'k'],[/d/g,'t'],[/b/g,'p'],[/r/g,'l'],[/([bcdfhjklmnpqstvwxz])\1+/g,'$1']].forEach(([a,b]) => s = s.replace(a,b));
+  return s;
+}
+function lev(a,b){
+  const d = Array.from({length:a.length+1}, (_,i) => [i]);
+  for(let j=1;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length];
+}
+const hasKo = s => /[ㄱ-ㆎ가-힣]/.test(s);
+const koNorm = s => String(s).normalize('NFC').replace(/[\s.,!?'"“”‘’()~…-]/g,'');
+function grade(input, it){
+  const wrongs = (it.ch || []).filter(c => !it.answers.includes(c));
+  if(hasKo(input)){
+    const a = koNorm(input);
+    if(it.answers.some(x => koNorm(x) === a)) return 'green';
+    if(wrongs.some(x => koNorm(x) === a)) return 'red';
+    const close = it.answers.some(x => { const t = koNorm(x).normalize('NFD'); return t.length > 6 && lev(a.normalize('NFD'), t) <= 1; });
+    return close ? 'yellow' : 'red';
+  }
+  const c = canon(input);
+  if(!c) return 'red';
+  if(it.answers.some(x => canon(romanize(x)) === c)) return 'green';
+  if(wrongs.some(x => canon(romanize(x)) === c)) return 'red';
+  const close = it.answers.some(x => { const t = canon(romanize(x)); return t.length > 6 && lev(t, c) <= 1; });
+  return close ? 'yellow' : 'red';
+}
+
+/* ===== EXPLANATIONS ===== */
+function autoWhy(it){
+  const u = UNITS[it.unit];
+  if(!u.pair || it.t !== 'b' || !u.pair.includes(it.answers[0])) return '';
+  const word = (it.before.trim().split(/\s+/).pop() || '');
+  const last = [...word].pop();
+  if(!last || !isSyl(last)) return '';
+  const f = finalOf(last);
+  return f ? `<b>${esc(word)}</b> ends in a consonant (${JONG[f]} at the bottom of ${last}), so it takes <b>${esc(u.pair[0])}</b>.`
+           : `<b>${esc(word)}</b> ends in a vowel (${last} has nothing at the bottom), so it takes <b>${esc(u.pair[1])}</b>.`;
+}
+function whyHtml(it){
+  const parts = [autoWhy(it), it.why ? esc(it.why) : ''].filter(Boolean);
+  return parts.length ? `<p class="why"><b class="pk">Why:</b> ${parts.join(' ')}</p>` : '';
+}
+const ruleHtml = it => `<p class="why rule"><b class="pk">The rule:</b> ${esc(UNITS[it.unit].short)}</p>`;
+
+/* ===== SPEECH ===== */
+let koVoice = null;
+const canSpeak = 'speechSynthesis' in window;
+function findVoice(){ if(!canSpeak) return; const v = speechSynthesis.getVoices(); koVoice = v.find(x => /^ko/i.test(x.lang)) || null; }
+if(canSpeak){ findVoice(); speechSynthesis.onvoiceschanged = findVoice; }
+function speak(text){
+  if(!canSpeak){ toast('Read-aloud is not supported in this browser'); return; }
+  try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if(koVoice) u.voice = koVoice; u.rate = state.rate || 0.8; speechSynthesis.speak(u); }catch(e){ toast('Could not play the voice'); }
+}
+let toastT;
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 2600); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if(b) speak(b.dataset.say); });
+const sayBtn = t => `<button class="speak" data-say="${esc(t)}" aria-label="Hear it">${SPK}</button>`;
+
+/* ===== HOME ===== */
+function home(){
+  window.scrollTo(0,0);
+  const learned = ITEMS.filter(i => isLearned(i.id)).length;
+  const learning = ITEMS.filter(i => rec(i.id) && !rec(i.id).learned).length;
+  const mistakes = ITEMS.filter(i => rec(i.id) && rec(i.id).wrong > 0).length;
+  const cur = state.current;
+  const startLabel = cur ? `Resume ${esc(cur.title)} · question ${cur.i+1} of ${cur.ids.length}` : (roundDue() && buildReviewRound().length >= 6 ? 'Start quiz · review round' : 'Start quiz');
+  const units = UNITS.map((u, ui) => {
+    const s = unitStats(ui), pct = Math.round(s.learned/s.total*100);
+    const head = ui === 0 ? '<h3 class="lvh">Level 1 <span class="note">Particles and endings</span></h3>' : ui === L1N ? '<h3 class="lvh">Level 2 <span class="note">Word order, tenses and joining</span></h3>' : '';
+    return head + `<div class="unit ${s.started && s.learned < s.total ? 'now' : ''}">
+      <div class="uh"><span class="ut">${unitNo(ui)}. ${esc(u.title)}</span><small>${s.learned} / ${s.total}</small></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="ub"><button class="ghost" data-rule="${ui}">Rule</button><button class="ghost" data-prac="${ui}">Practise</button>${s.learned < s.total ? `<button class="ghost" data-out="${ui}">Test out</button>` : ''}</div>
+    </div>`;
+  }).join('');
+  app.innerHTML = `<div class="fade">
+    <h1><span>Korean Grammar</span></h1>
+    <p class="sub">Particles like 은/는 and 이/가, endings like 다 and 요, and which word goes where. Every answer explains why.</p>
+    <div class="stats">
+      <div class="stat"><b>${learned}</b><small>Learned</small></div>
+      <div class="stat"><b>${learning}</b><small>Learning</small></div>
+      <div class="stat"><b>${state.quizzes}</b><small>Quizzes</small></div>
+    </div>
+    <button class="primary wide" id="start">${startLabel}</button>
+    ${cur ? '<button class="ghost wide" id="newq" style="margin-top:8px">Start a new quiz instead</button>' : ''}
+    <button class="ghost wide" id="mist" style="margin-top:8px" ${mistakes ? '' : 'disabled'}>Practise my mistakes${mistakes ? ' · ' + Math.min(mistakes, QUIZ_SIZE) : ''}</button>
+    <button class="ghost wide" id="guide" style="margin-top:8px">Grammar guide: all the rules</button>
+    <h2>Your units</h2>
+    <p class="note">New questions come in this order. Tap <b>Rule</b> to read the explanation first, <b>Practise</b> to quiz just that unit, or <b>Test out</b> if you already know it.</p>
+    ${units}
+    <p class="note">Get a question right ${TO_LEARN} times to learn it. Every ${REVIEW_EVERY}th quiz is a review of the ones you've found hardest.</p>
+    <h2>Settings</h2>
+    <div class="card">
+      <label class="toggle"><span>Show the choices under each question<br><small class="note">Turn off to type from memory</small></span><input type="checkbox" id="optCh" ${state.showChoices?'checked':''}></label>
+      <label class="toggle"><span>Show English-letter spelling in answers</span><input type="checkbox" id="optRom" ${state.showRom?'checked':''}></label>
+      <label class="toggle"><span>Say the sentence after each answer</span><input type="checkbox" id="auto" ${state.autoSpeak?'checked':''}></label>
+      <label class="toggle"><span>Voice speed</span><input type="range" id="rate" min="0.5" max="1.2" step="0.1" value="${state.rate}" style="width:140px;accent-color:var(--pink)"></label>
+      <button class="ghost wide" id="test">${SPK} Test the Korean voice</button>
+    </div>
+    <h2>Backup</h2>
+    <div class="card">
+      <div class="row"><button class="ghost" id="copyB">Copy backup code</button><button class="ghost" id="pasteB">Paste backup code</button></div>
+      <div id="pasteBox"></div>
+      <button class="ghost wide" id="reset" style="margin-top:8px;color:var(--red)">Reset all progress</button>
+    </div>
+    <p class="saved">${state.savedAt ? 'Progress saved on this device · ' + esc(new Date(state.savedAt).toLocaleString([], {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'})) : 'Progress saves automatically after every answer'}</p>
+  </div>`;
+  const $ = id => document.getElementById(id);
+  $('start').onclick = () => {
+    if(state.current) return quiz();
+    const review = roundDue() && buildReviewRound().length >= 6;
+    startQuiz(review ? buildReviewRound() : buildLearnQuiz(), review ? 'Review round' : 'Quiz', review ? 'review' : 'learn');
+  };
+  if($('newq')) $('newq').onclick = () => { state.current = null; save(); home(); };
+  $('mist').onclick = () => startQuiz(weakest(ITEMS.filter(i => rec(i.id) && rec(i.id).wrong > 0), QUIZ_SIZE), 'Your mistakes', 'review');
+  $('guide').onclick = () => guide();
+  app.querySelectorAll('[data-rule]').forEach(b => b.onclick = () => lesson(+b.dataset.rule));
+  app.querySelectorAll('[data-prac]').forEach(b => b.onclick = () => {
+    const ui = +b.dataset.prac, ids = UNITS[ui].ids;
+    const order = [...ids.filter(id => !isLearned(id)), ...shuffle(ids.filter(isLearned))].slice(0, QUIZ_SIZE);
+    startQuiz(order, UNITS[ui].title, 'learn');
+  });
+  app.querySelectorAll('[data-out]').forEach(b => b.onclick = () => {
+    const ui = +b.dataset.out;
+    startQuiz(shuffle(UNITS[ui].ids.filter(id => !isLearned(id))), 'Test out: ' + UNITS[ui].title, 'testout');
+  });
+  $('optCh').onchange = e => { state.showChoices = e.target.checked; save(); };
+  $('optRom').onchange = e => { state.showRom = e.target.checked; save(); };
+  $('auto').onchange = e => { state.autoSpeak = e.target.checked; save(); };
+  $('rate').onchange = e => { state.rate = +e.target.value; save(); };
+  $('test').onclick = () => speak('저는 한국어를 공부해요.');
+  $('copyB').onclick = () => {
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => toast('Backup code copied. Paste it somewhere safe.'), () => { $('pasteBox').innerHTML = `<textarea readonly>${esc(code)}</textarea>`; toast('Copy the code from the box'); });
+  };
+  $('pasteB').onclick = () => {
+    $('pasteBox').innerHTML = '<textarea id="pc" placeholder="Paste your backup code here"></textarea><button class="primary wide" id="pcGo">Restore</button>';
+    $('pcGo').onclick = () => { try{ const s = JSON.parse(decodeURIComponent(escape(atob($('pc').value.trim())))); if(!s.items) throw 0; state = Object.assign(fresh(), s); save(); toast('Progress restored'); home(); }catch(e){ toast('That code didn\'t work. Check you copied all of it.'); } };
+  };
+  $('reset').onclick = () => {
+    const b = $('reset');
+    if(b.dataset.sure){ state = fresh(); save(); toast('Progress reset'); home(); }
+    else { b.dataset.sure = 1; b.textContent = 'Tap again to reset everything'; }
+  };
+}
+
+/* ===== LESSONS ===== */
+function lessonBody(u){
+  return u.lesson.map(p => `<p>${p}</p>`).join('') +
+    `<div class="exs">${u.ex.map(([k, e]) => `<div class="exr"><div><div class="exk">${esc(k)}</div>${state.showRom ? `<div class="rom">${esc(romanize(k))}</div>` : ''}<div class="exe">${esc(e)}</div></div>${sayBtn(k)}</div>`).join('')}</div>`;
+}
+function lesson(ui, back){
+  window.scrollTo(0,0);
+  const u = UNITS[ui];
+  state.seenRules[ui] = 1; save();
+  app.innerHTML = `<div class="fade">
+    <div class="top"><button class="ghost" id="back">Back</button><small>Unit ${unitNo(ui)} · Level ${u.level}</small></div>
+    <h1 class="lt"><span>${esc(u.title)}</span></h1>
+    <div class="lesson">${lessonBody(u)}</div>
+    <button class="primary wide" id="prac">${back ? 'Back to the question' : 'Practise this unit'}</button>
+  </div>`;
+  document.getElementById('back').onclick = () => back ? back() : home();
+  document.getElementById('prac').onclick = () => {
+    if(back) return back();
+    const ids = u.ids; startQuiz([...ids.filter(id => !isLearned(id)), ...shuffle(ids.filter(isLearned))].slice(0, QUIZ_SIZE), u.title, 'learn');
+  };
+}
+function guide(){
+  window.scrollTo(0,0);
+  app.innerHTML = `<div class="fade">
+    <div class="top"><button class="ghost" id="back">Back</button><small>All the rules</small></div>
+    <h1><span>Grammar guide</span></h1>
+    ${UNITS.map((u, ui) => `<details class="gd"><summary><b>${unitNo(ui)}. ${esc(u.title)}</b><span class="note">${esc(u.short)}</span></summary><div class="lesson">${lessonBody(u)}</div></details>`).join('')}
+  </div>`;
+  document.getElementById('back').onclick = home;
+}
+
+/* ===== QUIZ ===== */
+function startQuiz(ids, title, mode){
+  if(!ids.length){ toast('Nothing to practise here yet'); return; }
+  state.current = {ids, i:0, title, mode, results:[]}; save(); quiz();
+}
+let answered = false, built = [];
+function quiz(){
+  const cur = state.current;
+  if(!cur || cur.i >= cur.ids.length) return finish();
+  window.scrollTo(0,0);
+  const it = BY_ID[cur.ids[cur.i]];
+  if(!it){ cur.i++; return quiz(); }
+  answered = false; built = [];
+  const r = rec(it.id);
+  const isNew = !r && cur.mode !== 'testout';
+  const u = UNITS[it.unit];
+  const head = `<div class="top"><button class="ghost" id="quit">Home</button><small>${esc(cur.title)} · ${cur.i+1} of ${cur.ids.length}</small></div>
+    <div class="bar"><i style="width:${Math.round(cur.i/cur.ids.length*100)}%"></i></div>
+    <p class="utag">Unit ${unitNo(it.unit)} · ${esc(u.title)}</p>`;
+  let body;
+  if(it.t === 'b'){
+    body = `${it.ctx ? `<p class="ctx">${esc(it.ctx)}</p>` : ''}
+      <p class="en">${esc(it.en)}</p>
+      <p class="kq">${esc(it.before)}<span class="blank" id="blank">?</span>${esc(it.after)}</p>
+      ${state.showChoices && it.ch ? `<div class="chs">${shuffle(it.ch).map(c => `<button class="ch" data-ch="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+      <input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the missing part (Hangul or English letters)">`;
+  } else {
+    body = `<p class="ctx">Put the words in order</p>
+      <p class="en">${esc(it.en)}</p>
+      <div class="built" id="built"><span class="note">Tap the words below</span></div>
+      <div class="pool" id="pool">${shuffle(it.w.map((w, k) => ({w, k}))).map(o => `<button class="tile" data-k="${o.k}">${esc(o.w)}</button>`).join('')}</div>`;
+  }
+  app.innerHTML = `<div class="fade">${head}<div class="qcard">${body}
+    <button class="primary wide" id="go">Check</button></div>
+    <div id="fb"></div>
+    ${isNew ? `<div class="newbox"><div class="lab">New question</div><p class="why rule" style="border:0;padding:0;margin:4px 0 0">${esc(u.short)}</p>${state.seenRules[it.unit] ? '' : '<button class="ghost wide" id="readRule" style="margin-top:10px">Read the full rule</button>'}</div>` : ''}
+  </div>`;
+  const $ = id => document.getElementById(id);
+  $('quit').onclick = () => { save(); home(); };
+  if($('readRule')) $('readRule').onclick = () => lesson(it.unit, quiz);
+  if(it.t === 'b'){
+    const inp = $('ans');
+    const sync = () => { $('blank').textContent = inp.value.trim() || '?'; $('blank').classList.toggle('filled', !!inp.value.trim()); };
+    inp.oninput = sync;
+    app.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { if(answered) return; inp.value = b.dataset.ch; sync(); app.querySelectorAll('.ch').forEach(x => x.classList.toggle('on', x === b)); });
+    inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('go').click(); } };
+    if(!state.showChoices) setTimeout(() => inp.focus(), 50);
+  } else {
+    const draw = () => {
+      $('built').innerHTML = built.length ? built.map((k, n) => `<button class="tile on" data-b="${n}">${esc(it.w[k])}</button>`).join('') : '<span class="note">Tap the words below</span>';
+      app.querySelectorAll('#pool .tile').forEach(t => t.disabled = built.includes(+t.dataset.k));
+      app.querySelectorAll('[data-b]').forEach(t => t.onclick = () => { if(answered) return; built.splice(+t.dataset.b, 1); draw(); });
+    };
+    app.querySelectorAll('#pool .tile').forEach(t => t.onclick = () => { if(answered) return; built.push(+t.dataset.k); draw(); });
+  }
+  $('go').onclick = () => {
+    if(answered){ cur.i++; save(); return quiz(); }
+    let given, col;
+    if(it.t === 'b'){
+      given = $('ans').value.trim();
+      if(!given){ toast('Type an answer, or tap one of the choices'); return; }
+      col = grade(given, it);
+    } else {
+      if(built.length < it.w.length){ toast('Use all the words'); return; }
+      const g = built.map(k => it.w[k]);
+      given = g.join(' ');
+      col = it.answers.some(a => a.join(' ') === given) ? 'green' : 'red';
+    }
+    mark(it, col, isNew, given);
+  };
+}
+function mark(it, col, hinted, given){
+  answered = true;
+  const cur = state.current, r = ensure(it.id);
+  const right = col !== 'red';
+  r.seen++;
+  if(right){
+    if(cur.mode === 'testout'){ r.correct = TO_LEARN; r.learned = true; }
+    else if(!hinted){ r.correct++; if(r.correct >= TO_LEARN) r.learned = true; }
+    state.retry = state.retry.filter(x => x !== it.id);
+  } else {
+    r.wrong++; r.correct = Math.max(0, r.correct - 1); r.learned = false;
+    if(!state.retry.includes(it.id)) state.retry.push(it.id);
+  }
+  cur.results.push([it.id, col, given]);
+  save();
+  const nb = document.querySelector('.newbox'); if(nb) nb.remove();
+  const go = document.getElementById('go');
+  go.textContent = cur.i + 1 >= cur.ids.length ? 'See results' : 'Next';
+  if(it.t === 'b'){
+    document.getElementById('ans').readOnly = true;
+    const bl = document.getElementById('blank'); bl.textContent = it.answers[0]; bl.className = 'blank filled ' + col;
+    app.querySelectorAll('.ch').forEach(x => { x.disabled = true; x.classList.toggle('right', it.answers.includes(x.dataset.ch)); });
+  } else {
+    app.querySelectorAll('.tile').forEach(t => t.disabled = true);
+  }
+  const title = col === 'green' ? 'Correct!' : col === 'yellow' ? 'Right, just check the spelling' : 'Not quite';
+  const alsoOk = it.t === 'b' && it.answers.length > 1 ? `<p class="note" style="margin:6px 0 0">Also correct: ${it.answers.slice(1).map(esc).join(', ')}</p>` : '';
+  const altOrder = it.t === 'o' && it.alt && it.alt.length ? `<p class="note" style="margin:6px 0 0">This order works too: ${it.alt.map(a => esc(a.join(' '))).join(' / ')}</p>` : '';
+  document.getElementById('fb').innerHTML = `<div class="fb ${col} fade">
+    <h3>${title}</h3>
+    ${col !== 'green' ? `<p class="typed">You ${it.t === 'o' ? 'made' : 'wrote'}: ${esc(given)}</p>` : ''}
+    <div class="ans"><span>${esc(it.full)}</span>${sayBtn(it.full)}</div>
+    ${state.showRom ? `<div class="rom">${esc(romanize(it.full))}</div>` : ''}
+    <div class="exe">${esc(it.en)}</div>
+    ${alsoOk}${altOrder}
+    ${whyHtml(it)}
+    ${ruleHtml(it)}
+    ${state.seenRules[it.unit] ? '' : '<button class="ghost wide" id="readRule2" style="margin-top:10px">Read the full rule</button>'}
+    ${right && cur.mode === 'testout' ? '<span class="badge">Learned</span>' : right && r.learned && r.correct === TO_LEARN && !hinted ? '<span class="badge">Learned</span>' : ''}
+  </div>`;
+  const rr = document.getElementById('readRule2'); if(rr) rr.onclick = () => lesson(it.unit, () => { state.current.i++; save(); quiz(); });
+  if(state.autoSpeak) speak(it.full);
+}
+function finish(){
+  window.scrollTo(0,0);
+  const cur = state.current;
+  if(!cur){ return home(); }
+  const res = cur.results, right = res.filter(r => r[1] !== 'red').length;
+  if(cur.mode !== 'testout') state.quizzes++;
+  state.current = null; save();
+  const missed = res.filter(r => r[1] === 'red');
+  app.innerHTML = `<div class="fade">
+    <h1><span>${esc(cur.title)}</span></h1>
+    <p class="score">${right} / ${res.length}</p>
+    <p class="sub">${right === res.length ? 'Perfect! Every one right.' : missed.length === 1 ? 'Just one to look at again.' : missed.length + ' to look at again. They\'ll come back in your next quiz.'}</p>
+    <button class="primary wide" id="again">Next quiz</button>
+    <button class="ghost wide" id="home" style="margin-top:8px">Home</button>
+    ${missed.length ? `<h2>Look at these again</h2><div class="card">${missed.map(([id, , given]) => { const it = BY_ID[id]; return `<div class="rev"><div><div class="en">${esc(it.en)}</div><div class="r">${esc(it.full)}</div><p class="typed" style="margin:2px 0 0">You ${it.t === 'o' ? 'made' : 'wrote'}: ${esc(given)}</p>${whyHtml(it)}</div>${sayBtn(it.full)}</div>`; }).join('')}</div>` : ''}
+  </div>`;
+  document.getElementById('home').onclick = home;
+  document.getElementById('again').onclick = () => {
+    const review = roundDue() && buildReviewRound().length >= 6;
+    startQuiz(review ? buildReviewRound() : buildLearnQuiz(), review ? 'Review round' : 'Quiz', review ? 'review' : 'learn');
+  };
+}
+
+home();
+let topWin = false; try{ topWin = window.self === window.top; }catch(e){}
+if('serviceWorker' in navigator && location.protocol === 'https:' && topWin){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+}
+</script>
+</body>
+</html>
