@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app on the phone.
 // When online, the app page always checks for the newest version first.
-const CACHE = 'korean-quiz-v4';
+const CACHE = 'korean-quiz-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
