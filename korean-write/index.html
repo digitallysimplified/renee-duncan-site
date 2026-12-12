@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Korean Writing">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Korean Writing</title>
+<style>
+/* VOICE: calm, patient handwriting practice
+   IDEA: a school handwriting exercise book with ruled guide lines
+   PICTURE: the writing box itself, large, with its guide lines and a pink start dot
+   COLOUR and TYPE: white ground, black ink, one pink accent; green, yellow, red for marking only
+   LAYOUT: one centred column, max 600px; the writing box fills the width on a phone */
+@font-face{font-family:"KR Write";src:url("fonts/kr-write.woff2") format("woff2");font-weight:400;font-display:block}
+:root{color-scheme:light;--bg:#fff;--ink:#111;--soft:#666;--line:#e4e4e4;--pink:#e5197a;--green:#138a43;--yellow:#b98500;--red:#d12b2b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+#stage{padding:calc(env(safe-area-inset-top) + 14px) max(14px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px) max(14px,env(safe-area-inset-left))}
+main{max-width:600px;margin:0 auto}
+/* LANDSCAPE: the writing box on the right, everything else beside it */
+.land main:has(.practise){max-width:1180px}
+.land .practise{display:grid;grid-template-columns:minmax(250px,330px) 1fr;grid-template-rows:auto repeat(6,auto) 1fr;column-gap:18px;align-items:start}
+.land .practise>.top{grid-column:1;grid-row:1}
+.land .practise>#ctl{grid-column:2;grid-row:1;justify-content:flex-end;margin:0;align-self:center}
+.land .practise>#ctl button{flex:0 1 150px;min-height:44px}
+.land .practise>.pad{grid-column:2;grid-row:2/-1;margin-top:8px}
+.land .practise>:not(.top):not(.pad):not(#ctl){grid-column:1}
+/* short screens (a phone on its side): keep everything beside the box visible */
+.short .practise .tip,.short .practise .fb{font-size:14px;padding:10px 12px;margin-top:8px}
+.short .practise .prompt{margin-top:4px}.short .practise .seg button{min-height:36px}
+.short .practise .fb h3{font-size:16px;margin:0}
+.land .practise .prompt .q{font-size:22px}
+/* HELD UPRIGHT ON A PHONE OR IPAD: the app turns itself sideways, so it works even with rotation lock on */
+html.rot,html.rot body{height:100%;overflow:hidden}
+.rot #stage{position:fixed;top:0;left:var(--W);width:var(--H);height:var(--W);transform-origin:0 0;transform:rotate(90deg);overflow-y:auto;overscroll-behavior:contain}
+.fade{animation:fade .25s ease}@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}}
+h1{font-size:30px;line-height:1.15;margin:8px 0 6px}h1 span{border-bottom:3px solid var(--pink)}
+h2{font-size:19px;margin:24px 0 10px}
+.sub{color:var(--soft);margin:0 0 16px}.note{font-size:14px;color:var(--soft)}
+.th{font-family:"KR Write","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+button,.btn{font:inherit;font-size:16px;min-height:46px;padding:8px 16px;border-radius:12px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.primary{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+button.ghost{border-color:var(--line)}button.small{min-height:38px;padding:4px 12px;font-size:14px}
+button.wide{width:100%}button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 90px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top small{color:var(--soft)}
+.top .row{flex-wrap:nowrap}.top .row>*{flex:none;min-width:44px}
+.big{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;padding:16px 18px;border-radius:16px;border:1.5px solid var(--line);margin:10px 0;min-height:auto}
+.big b{font-size:19px}.big .th{font-size:30px;line-height:1.2;color:var(--ink)}.big small{color:var(--soft);font-size:14px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0 0;width:100%}.bar i{display:block;height:100%;background:var(--pink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.tile{min-height:72px;padding:4px;flex-direction:column;gap:0;border-color:var(--line)}
+.tile .th{font-size:32px;line-height:1.1}.tile small{font-size:11px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tile.learned{border:2px solid var(--green)}.tile.started{border:2px solid var(--pink)}
+.list .tile{flex-direction:row;justify-content:space-between;min-height:56px;padding:8px 14px;text-align:left}
+.list .tile .th{font-size:26px}.list .tile small{font-size:14px;white-space:normal}
+.list{display:grid;gap:8px}
+.prompt{margin:10px 0 8px}.prompt .q{font-size:24px;font-weight:700;line-height:1.2}
+.prompt .q .th{font-weight:400;font-size:30px}
+.tip{font-size:14px;color:var(--soft);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0}
+.tip b{color:var(--pink)}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0}
+.seg button{flex:1;border:0;border-radius:0;min-height:40px;font-size:15px}
+.seg button.on{background:var(--ink);color:#fff}
+.pad{position:relative;width:100%;border:1.5px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fb{border-radius:12px;padding:12px 14px;margin:10px 0;border:2px solid}
+.fb h3{margin:0 0 4px;font-size:18px}
+.fb.green{border-color:var(--green)}.fb.green h3{color:var(--green)}
+.fb.yellow{border-color:var(--yellow)}.fb.yellow h3{color:var(--yellow)}
+.fb.red{border-color:var(--red)}.fb.red h3{color:var(--red)}
+.fb ul{margin:6px 0 0;padding-left:20px;font-size:15px}
+.speak{min-height:42px;min-width:42px;padding:0;border-radius:50%;border-color:var(--line)}.speak svg{width:20px;height:20px}
+.badge{display:inline-block;font-size:13px;border:1.5px solid var(--pink);color:var(--pink);border-radius:20px;padding:1px 10px;margin-left:6px}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}.toggle input{width:22px;height:22px;accent-color:var(--pink)}
+textarea{width:100%;font:inherit;font-size:14px;min-height:90px;padding:10px;border:1.5px solid var(--ink);border-radius:12px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#fff;border:1.5px solid var(--ink);border-radius:12px;padding:10px 16px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;z-index:5}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="stage"><main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div></div>
+<script>
+{
+/* ===== WHAT YOU PRACTISE ===== */
+// Each letter's strokes, in writing order, drawn in a 100 x 100 box. Stroke order follows 90 Day Korean's Hangul stroke order guide.
+const circle = (cx, cy, r) => { const pts = []; for(let k = 0; k <= 36; k++){ const a = -Math.PI/2 - k*Math.PI*2/36; pts.push([cx + r*Math.cos(a), cy + r*Math.sin(a)]); } return pts; };   // starts at the top, counter-clockwise
+const dbl = st => [...st.map(s => s.map(([x,y]) => [x*0.46 + 2, y])), ...st.map(s => s.map(([x,y]) => [x*0.46 + 52, y]))];
+const G = {
+'ㄱ':[[[22,24],[74,24],[72,50],[62,80]]],
+'ㄴ':[[[26,18],[26,76],[80,76]]],
+'ㄷ':[[[24,22],[76,22]],[[24,22],[24,76],[80,76]]],
+'ㄹ':[[[24,16],[74,16],[74,46]],[[24,46],[74,46]],[[24,46],[24,82],[80,82]]],
+'ㅁ':[[[24,20],[24,80]],[[24,20],[76,20],[76,80]],[[24,80],[76,80]]],
+'ㅂ':[[[28,16],[28,82]],[[72,16],[72,82]],[[28,48],[72,48]],[[28,82],[72,82]]],
+'ㅅ':[[[50,18],[22,80]],[[48,44],[78,80]]],
+'ㅇ':[circle(50,50,28)],
+'ㅈ':[[[24,22],[76,22]],[[50,22],[22,80]],[[48,48],[78,80]]],
+'ㅊ':[[[40,10],[60,10]],[[24,30],[76,30]],[[50,30],[22,84]],[[48,54],[78,84]]],
+'ㅋ':[[[22,22],[74,22],[72,50],[62,80]],[[24,50],[72,50]]],
+'ㅌ':[[[24,18],[76,18]],[[24,48],[76,48]],[[24,18],[24,80],[80,80]]],
+'ㅍ':[[[20,22],[80,22]],[[38,22],[38,76]],[[62,22],[62,76]],[[16,76],[84,76]]],
+'ㅎ':[[[42,10],[58,10]],[[22,26],[78,26]],circle(50,60,20)],
+'ㅏ':[[[42,10],[42,90]],[[42,50],[68,50]]],
+'ㅑ':[[[40,10],[40,90]],[[40,38],[66,38]],[[40,62],[66,62]]],
+'ㅓ':[[[30,50],[58,50]],[[58,10],[58,90]]],
+'ㅕ':[[[30,38],[58,38]],[[30,62],[58,62]],[[58,10],[58,90]]],
+'ㅗ':[[[50,32],[50,60]],[[12,60],[88,60]]],
+'ㅛ':[[[38,34],[38,60]],[[62,34],[62,60]],[[12,60],[88,60]]],
+'ㅜ':[[[12,40],[88,40]],[[50,40],[50,70]]],
+'ㅠ':[[[12,40],[88,40]],[[38,40],[38,68]],[[62,40],[62,68]]],
+'ㅡ':[[[12,50],[88,50]]],
+'ㅣ':[[[50,10],[50,90]]],
+'ㅐ':[[[34,10],[34,90]],[[34,50],[54,50]],[[62,10],[62,90]]],
+'ㅔ':[[[26,50],[46,50]],[[46,10],[46,90]],[[66,10],[66,90]]],
+'ㅒ':[[[34,10],[34,90]],[[34,38],[54,38]],[[34,62],[54,62]],[[62,10],[62,90]]],
+'ㅖ':[[[24,38],[44,38]],[[24,62],[44,62]],[[46,10],[46,90]],[[66,10],[66,90]]],
+'ㅘ':[[[32,40],[32,62]],[[10,62],[56,62]],[[66,10],[66,90]],[[66,50],[86,50]]],
+'ㅙ':[[[30,40],[30,62]],[[8,62],[52,62]],[[62,10],[62,90]],[[62,50],[74,50]],[[82,10],[82,90]]],
+'ㅚ':[[[34,40],[34,62]],[[10,62],[58,62]],[[70,10],[70,90]]],
+'ㅝ':[[[10,40],[56,40]],[[34,40],[34,70]],[[56,52],[70,52]],[[70,10],[70,90]]],
+'ㅞ':[[[8,40],[50,40]],[[30,40],[30,70]],[[50,52],[62,52]],[[62,10],[62,90]],[[82,10],[82,90]]],
+'ㅟ':[[[10,40],[58,40]],[[34,40],[34,70]],[[70,10],[70,90]]],
+'ㅢ':[[[10,60],[60,60]],[[72,10],[72,90]]]
+};
+['ㄱ','ㄷ','ㅂ','ㅅ','ㅈ'].forEach((c, i) => G['ㄲㄸㅃㅆㅉ'[i]] = dbl(G[c]));
+// [letter, Korean name, romanised name, sound]
+const CONSONANTS = [['ㄱ','기역','giyeok','g / k'],['ㄴ','니은','nieun','n'],['ㄷ','디귿','digeut','d / t'],['ㄹ','리을','rieul','r / l'],['ㅁ','미음','mieum','m'],
+['ㅂ','비읍','bieup','b / p'],['ㅅ','시옷','siot','s'],['ㅇ','이응','ieung','silent at the start, ng at the end'],['ㅈ','지읒','jieut','j'],['ㅊ','치읓','chieut','ch'],
+['ㅋ','키읔','kieuk','k (with a puff of air)'],['ㅌ','티읕','tieut','t (with a puff of air)'],['ㅍ','피읖','pieup','p (with a puff of air)'],['ㅎ','히읗','hieut','h']];
+const DOUBLES = [['ㄲ','쌍기역','ssanggiyeok','kk (tense)'],['ㄸ','쌍디귿','ssangdigeut','tt (tense)'],['ㅃ','쌍비읍','ssangbieup','pp (tense)'],['ㅆ','쌍시옷','ssangsiot','ss (tense)'],['ㅉ','쌍지읒','ssangjieut','jj (tense)']];
+const VOWELS = [['ㅏ','아','a','a'],['ㅑ','야','ya','ya'],['ㅓ','어','eo','eo (like "uh")'],['ㅕ','여','yeo','yeo'],['ㅗ','오','o','o'],['ㅛ','요','yo','yo'],
+['ㅜ','우','u','u (like "oo")'],['ㅠ','유','yu','yu'],['ㅡ','으','eu','eu'],['ㅣ','이','i','i (like "ee")']];
+const COMBOS = [['ㅐ','애','ae','ae'],['ㅔ','에','e','e'],['ㅒ','얘','yae','yae'],['ㅖ','예','ye','ye'],['ㅘ','와','wa','wa'],['ㅙ','왜','wae','wae'],
+['ㅚ','외','oe','oe'],['ㅝ','워','wo','wo'],['ㅞ','웨','we','we'],['ㅟ','위','wi','wi'],['ㅢ','의','ui','ui']];
+const COMBINING = /$^/;
+const WORDS = [
+['그리고','geurigo','and'],['그런데','geureonde','but'],['그래서','geuraeseo','so'],['만약','manyak','if'],['그녀','geunyeo','she'],['그','geu','he / that'],
+['나','na','I / me (casual)'],['저','jeo','I / me (polite)'],['너','neo','you (casual)'],['우리','uri','we / our'],['네','ne','yes'],['아니요','aniyo','no'],
+['사랑','sarang','love'],['친구','chingu','friend'],['사람','saram','person'],['오빠','oppa','older brother (from a woman)'],['언니','eonni','older sister (from a woman)'],['엄마','eomma','mum'],
+['아빠','appa','dad'],['물','mul','water'],['밥','bap','rice / meal'],['집','jip','home'],['오늘','oneul','today'],['내일','naeil','tomorrow'],
+['지금','jigeum','now'],['진짜','jinjja','really'],['정말','jeongmal','really (truly)'],['너무','neomu','so / too'],['같이','gachi','together'],['또','tto','again'],
+['뭐','mwo','what'],['어디','eodi','where'],['누구','nugu','who'],['왜','wae','why'],['언제','eonje','when'],['좋아','joa','good / I like it'],
+['싫어','sireo','I don\'t like it'],['괜찮아','gwaenchana','it\'s okay'],['사랑해','saranghae','I love you'],['고마워','gomawo','thanks'],['미안해','mianhae','sorry'],['안녕','annyeong','hi / bye'],
+['대박','daebak','awesome'],['화이팅','hwaiting','fighting!']];
+const PHRASES = [
+['보고 싶어','bogo sipeo','I miss you'],['밥 먹었어','bap meogeosseo','Have you eaten?'],['잘 자','jal ja','Good night'],['잘 가','jal ga','Bye (to someone leaving)'],
+['사랑해요','saranghaeyo','I love you (polite)'],['고마워요','gomawoyo','Thank you (polite)'],['괜찮아요','gwaenchanayo','Are you okay? / It\'s okay'],['어디 가','eodi ga','Where are you going?'],
+['뭐 해','mwo hae','What are you doing?'],['같이 가자','gachi gaja','Let\'s go together'],['집에 가자','jibe gaja','Let\'s go home'],['나도 사랑해','nado saranghae','I love you too'],
+['가지 마','gaji ma','Don\'t go'],['울지 마','ulji ma','Don\'t cry'],['또 만나','tto manna','See you again'],['진짜 맛있어','jinjja masisseo','Really delicious'],
+['너무 예뻐','neomu yeppeo','So pretty'],['잘 지냈어','jal jinaesseo','Have you been well?'],['오랜만이야','oraenmaniya','Long time no see'],['무슨 일이야','museun iriya','What\'s going on?'],
+['나 너 좋아해','na neo joahae','I like you'],['안녕하세요','annyeonghaseyo','Hello (polite)'],['감사합니다','gamsahamnida','Thank you (formal)'],['잘 먹겠습니다','jal meokgetseumnida','Thanks for the food'],
+['보고 싶었어','bogo sipeosseo','I missed you']];
+const TIPS = {
+'ㄱ':'One stroke: across, then down.','ㄴ':'One stroke: down, then across to the right.','ㄷ':'Two strokes: the top line, then ㄴ underneath.',
+'ㄹ':'Three strokes: ㄱ, a line across that meets its end, then ㄴ from the start of that line.','ㅁ':'Three strokes: the left side, then ㄱ on top and down the right, then close the bottom.',
+'ㅂ':'Four strokes: left line, right line, then the middle and bottom lines, left to right.','ㅅ':'Two strokes: from the top centre down to the left, then the right leg.',
+'ㅇ':'One stroke: a circle, starting at the top and going counter-clockwise.','ㅈ':'Three strokes: the top line, then the legs like ㅅ.','ㅊ':'A short line on top, then ㅈ underneath.',
+'ㅋ':'Two strokes: ㄱ, then a line across the middle.','ㅌ':'Three strokes: the top line, the middle line, then ㄴ joining them.',
+'ㅍ':'Four strokes: the top line, the left and right inner lines, then the bottom line.','ㅎ':'A short line, a wider line, then a counter-clockwise circle.',
+'ㅓ':'The short line first (left to right), then the long line down.','ㅕ':'Both short lines first, then the long line down.','ㅗ':'The short line down first, then the long line across.',
+'ㅛ':'Both short lines down first, then the long line across.','ㅜ':'The long line across first, then the short line down.','ㅠ':'The long line across first, then both short lines down.',
+'ㅐ':'Write ㅏ, then the second long line on the right.','ㅔ':'Write ㅓ, then the second long line on the right.'
+};
+
+/* ===== SETTINGS ===== */
+const TO_LEARN = 2;      // good attempts from memory to learn an item
+const GREEN = 0.85;      // shape match needed for green
+const YELLOW = 0.70;     // shape match needed for yellow (close)
+const KEY = 'koreanWrite.v1';
+const FONT = '"KR Write", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+
+const SETS = {
+  letters: {title:'Hangul letters', groups:[['Consonants', CONSONANTS], ['Double consonants', DOUBLES], ['Vowels', VOWELS], ['Combined vowels', COMBOS]]},
+  words: {title:'Words', groups:[['Common words', WORDS]]},
+  phrases: {title:'Short phrases', groups:[['Common phrases', PHRASES]]}
+};
+
+/* ===== SHAPE CHECKER =====
+   1. Build the model (stroke paths for letters, the font thinned to a centre line for words).
+   2. Line your writing up with it, allowing a little stretch and slant.
+   3. Score how much of your writing sits on the model, and how much of the model you covered. */
+function thin(mask, w, h){   // Zhang-Suen thinning
+  const img = mask.slice(); let changed = true; const idx = (x,y) => y*w + x;
+  const nb = (x,y) => [img[idx(x,y-1)],img[idx(x+1,y-1)],img[idx(x+1,y)],img[idx(x+1,y+1)],img[idx(x,y+1)],img[idx(x-1,y+1)],img[idx(x-1,y)],img[idx(x-1,y-1)]];
+  for(let pass = 0; changed && pass < 60; pass++){
+    changed = false;
+    for(const step of [0,1]){
+      const del = [];
+      for(let y = 1; y < h-1; y++) for(let x = 1; x < w-1; x++){
+        if(!img[idx(x,y)]) continue;
+        const p = nb(x,y), B = p.reduce((a,b) => a+b, 0); if(B < 2 || B > 6) continue;
+        let A = 0; for(let k = 0; k < 8; k++) if(!p[k] && p[(k+1)%8]) A++; if(A !== 1) continue;
+        if(step === 0 ? (p[0]*p[2]*p[4] === 0 && p[2]*p[4]*p[6] === 0) : (p[0]*p[2]*p[6] === 0 && p[0]*p[4]*p[6] === 0)) del.push(idx(x,y));
+      }
+      if(del.length){ changed = true; del.forEach(i => img[i] = 0); }
+    }
+  }
+  const pts = []; for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) if(img[idx(x,y)]) pts.push([x,y]); return pts;
+}
+function grid(pts, cell){ const g = new Map(); pts.forEach((p,i) => { const k = Math.floor(p[0]/cell) + ',' + Math.floor(p[1]/cell); (g.get(k) || g.set(k, []).get(k)).push(i); }); return g; }
+function nearest(g, pts, cell, q, maxR){   // search outward ring by ring, stop once nothing closer is possible
+  const cx = Math.floor(q[0]/cell), cy = Math.floor(q[1]/cell), R = Math.ceil(maxR/cell) + 1; let best = Infinity, bi = -1;
+  const look = (x, y) => { const a = g.get(x + ',' + y); if(!a) return; for(const i of a){ const d = Math.hypot(pts[i][0]-q[0], pts[i][1]-q[1]); if(d < best){ best = d; bi = i; } } };
+  for(let r = 0; r <= R; r++){
+    if(r === 0) look(cx, cy);
+    else { for(let d = -r; d <= r; d++){ look(cx+d, cy-r); look(cx+d, cy+r); } for(let d = -r+1; d <= r-1; d++){ look(cx-r, cy+d); look(cx+r, cy+d); } }
+    if(best <= r*cell) break;
+  }
+  return [best, bi];
+}
+function bboxOf(pts){ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; pts.forEach(([x,y]) => { if(x<x0)x0=x; if(y<y0)y0=y; if(x>x1)x1=x; if(y>y1)y1=y; }); return {x0,y0,x1,y1,w:x1-x0,h:y1-y0}; }
+function densify(strokes, step){ const out = [];
+  strokes.forEach(s => { for(let i = 0; i < s.length; i++){ if(i === 0){ out.push(s[0]); continue; } const a = s[i-1], b = s[i], d = Math.hypot(b[0]-a[0], b[1]-a[1]), n = Math.max(1, Math.floor(d/step));
+    for(let k = 1; k <= n; k++) out.push([a[0]+(b[0]-a[0])*k/n, a[1]+(b[1]-a[1])*k/n]); } }); return out; }
+function solveAffine(src, dst){   // least squares: dst = [x y 1] * M
+  const n = src.length; const A = [[0,0,0],[0,0,0],[0,0,0]], bx = [0,0,0], by = [0,0,0];
+  for(let i = 0; i < n; i++){ const v = [src[i][0], src[i][1], 1]; for(let r = 0; r < 3; r++){ for(let c = 0; c < 3; c++) A[r][c] += v[r]*v[c]; bx[r] += v[r]*dst[i][0]; by[r] += v[r]*dst[i][1]; } }
+  const sol = b => { const m = A.map((r,i) => [...r, b[i]]);
+    for(let c = 0; c < 3; c++){ let p = c; for(let r = c+1; r < 3; r++) if(Math.abs(m[r][c]) > Math.abs(m[p][c])) p = r; [m[c], m[p]] = [m[p], m[c]]; if(Math.abs(m[c][c]) < 1e-9) return null;
+      for(let r = 0; r < 3; r++) if(r !== c){ const f = m[r][c]/m[c][c]; for(let k = c; k < 4; k++) m[r][k] -= f*m[c][k]; } }
+    return [m[0][3]/m[0][0], m[1][3]/m[1][1], m[2][3]/m[2][2]]; };
+  const X = sol(bx), Y = sol(by); return X && Y ? {a:X[0], b:X[1], c:X[2], d:Y[0], e:Y[1], f:Y[2]} : null;
+}
+const applyT = (T, p) => [T.a*p[0] + T.b*p[1] + T.c, T.d*p[0] + T.e*p[1] + T.f];
+const compose = (T2, T1) => ({a:T2.a*T1.a + T2.b*T1.d, b:T2.a*T1.b + T2.b*T1.e, c:T2.a*T1.c + T2.b*T1.f + T2.c, d:T2.d*T1.a + T2.e*T1.d, e:T2.d*T1.b + T2.e*T1.e, f:T2.d*T1.c + T2.e*T1.f + T2.f});
+function svals(T){ const a=T.a,b=T.b,c=T.d,d=T.e; const s1=a*a+b*b+c*c+d*d, s2=Math.sqrt(Math.max(0,(a*a+b*b-c*c-d*d)**2 + 4*(a*c+b*d)**2)); return [Math.sqrt((s1+s2)/2), Math.sqrt(Math.max(0,(s1-s2)/2))]; }
+function check(strokes, model){
+  const U = densify(strokes, 1.5); if(U.length < 8) return null;
+  const S = model.skel, mb = model.bb, md = Math.max(mb.w, mb.h), ub = bboxOf(U), s = md / Math.max(ub.w, ub.h, 1);
+  let T = {a:s, b:0, c:(mb.x0+mb.x1)/2 - s*(ub.x0+ub.x1)/2, d:0, e:s, f:(mb.y0+mb.y1)/2 - s*(ub.y0+ub.y1)/2};
+  const cell = Math.max(4, model.fs*0.06), gS = grid(S, cell);
+  for(let it = 0; it < 12; it++){   // line your writing up with the model (limited stretch and slant)
+    const V = U.map(p => applyT(T, p)); const pairs = V.map(v => nearest(gS, S, cell, v, md*0.5));
+    const ds = pairs.map(p => p[0]).filter(isFinite).sort((a,b) => a-b); const cut = ds[Math.floor(ds.length*0.85)] || Infinity;
+    const src = [], dst = []; V.forEach((v,i) => { if(pairs[i][1] >= 0 && pairs[i][0] <= cut){ src.push(v); dst.push(S[pairs[i][1]]); } });
+    if(src.length < 6) break;
+    const D = solveAffine(src, dst); if(!D) break;
+    const N = compose(D, T), [s1, s2] = svals(N), rel = s1/s;
+    if(s1/Math.max(s2,1e-6) > 1.6 || rel > 1.8 || rel < 0.45) break;
+    T = N;
+  }
+  const V = U.map(p => applyT(T, p)), tol = Math.max(4, model.fs*0.035);   // tolerance follows the letter size
+  const gV = grid(V, cell);
+  const P = V.filter(v => nearest(gS, S, cell, v, tol)[0] <= tol).length / V.length;
+  const R = S.filter(p => nearest(gV, V, cell, p, tol)[0] <= tol).length / S.length;
+  const result = {score: Math.min(P, R), P, R, T, notes: []};
+  // where you started, and which way the head turned (letters only)
+  if(model.head){
+    const st = applyT(T, strokes[0][0]); const d = Math.hypot(st[0]-model.head[0], st[1]-model.head[1]);
+    result.startOK = d <= md*0.2;
+    const first = strokes[0]; let len = 0, k = 1; for(; k < first.length && len < md*0.45; k++) len += Math.hypot(first[k][0]-first[k-1][0], first[k][1]-first[k-1][1]);
+    const seg = first.slice(0, k); let area = 0; for(let i = 0; i < seg.length - 1; i++) area += seg[i][0]*seg[i+1][1] - seg[i+1][0]*seg[i][1];
+    const scale = (Math.max(ub.w, ub.h) || 1)**2;
+    result.turn = Math.abs(area) / scale > 0.004 ? (area > 0 ? 'cw' : 'ccw') : null;
+  }
+  return result;
+
+}
+
+/* ===== SET UP ===== */
+const ITEMS = {};
+Object.entries(SETS).forEach(([k, s]) => { ITEMS[k] = []; s.groups.forEach(([g, arr]) => arr.forEach(r => ITEMS[k].push(k === 'letters'
+  ? {kind:k, id:'L:' + r[0], th:r[0], say:r[1], rom:r[2], en:r[3], group:g}
+  : {kind:k, id:k[0].toUpperCase() + ':' + r[0], th:r[0], say:r[0], rom:r[1], en:r[2], group:g}))); });
+const app = document.getElementById('app'), $ = id => document.getElementById(id);
+// Sideways: phones and iPads held upright get the whole app turned 90°, so it's always landscape
+let VW = innerWidth, VH = innerHeight;
+function orient(){
+  const rot = matchMedia('(pointer:coarse)').matches && innerHeight > innerWidth, de = document.documentElement;
+  VW = rot ? innerHeight : innerWidth; VH = rot ? innerWidth : innerHeight;
+  de.style.setProperty('--W', innerWidth + 'px'); de.style.setProperty('--H', innerHeight + 'px');
+  de.classList.toggle('rot', rot); de.classList.toggle('land', VW > VH && VW >= 600); de.classList.toggle('short', VW > VH && VH < 520);
+}
+orient(); addEventListener('resize', orient); addEventListener('orientationchange', () => setTimeout(orient, 300));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+let toastT; function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+/* ===== SAVING (on this device, two copies) ===== */
+const fresh = () => ({items:{}, speak:true, savedAt:0});
+let state = (() => { try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.items) return Object.assign(fresh(), s); }catch(e){} return fresh(); })();
+let dbP = null;
+function db(){ if(!dbP) dbP = new Promise((res, rej) => { try{ const r = indexedDB.open('koreanWrite', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }catch(e){ rej(e); } }); return dbP; }
+const dbSet = v => db().then(d => new Promise(res => { try{ const t = d.transaction('kv','readwrite'); t.objectStore('kv').put(v,'state'); t.oncomplete = res; t.onerror = res; }catch(e){ res(); } })).catch(()=>{});
+const dbGet = () => db().then(d => new Promise(res => { try{ const g = d.transaction('kv').objectStore('kv').get('state'); g.onsuccess = () => res(g.result); g.onerror = () => res(null); }catch(e){ res(null); } })).catch(() => null);
+function save(){ state.savedAt = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} dbSet(JSON.parse(JSON.stringify(state))); }
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') save(); });
+const rec = id => state.items[id];
+const ensure = id => state.items[id] || (state.items[id] = {good:0, tries:0, wrong:0, learned:false});
+const status = it => { const r = rec(it.id); return !r ? 'new' : r.learned ? 'learned' : 'started'; };
+
+/* ===== READ ALOUD ===== */
+let koVoice = null; const canSpeak = 'speechSynthesis' in window;
+function findVoice(){ if(canSpeak) koVoice = speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang)) || null; }
+if(canSpeak){ findVoice(); speechSynthesis.onvoiceschanged = findVoice; }
+function speak(t){ if(!canSpeak || !t) return; try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; if(koVoice) u.voice = koVoice; u.rate = 0.8; speechSynthesis.speak(u); }catch(e){} }
+
+/* ===== STROKE CHECKS (letters) ===== */
+const segDist = (p, a, b) => { const dx = b[0]-a[0], dy = b[1]-a[1], L = dx*dx + dy*dy; const t = L ? Math.max(0, Math.min(1, ((p[0]-a[0])*dx + (p[1]-a[1])*dy)/L)) : 0; return Math.hypot(a[0] + t*dx - p[0], a[1] + t*dy - p[1]); };
+const minDistTo = (p, pts) => { let m = pts.length === 1 ? Math.hypot(pts[0][0]-p[0], pts[0][1]-p[1]) : Infinity; for(let i = 1; i < pts.length; i++) m = Math.min(m, segDist(p, pts[i-1], pts[i])); return m; };
+const signedArea = s => { let a = 0; for(let i = 0; i < s.length - 1; i++) a += s[i][0]*s[i+1][1] - s[i+1][0]*s[i][1]; return a; };
+function strokeNotes(strokes, model, T){
+  const ms = model.strokesPx, notes = [];
+  if(strokes.length !== ms.length){ notes.push(`Use ${ms.length} stroke${ms.length > 1 ? 's' : ''}. You used ${strokes.length}.`); return {notes, ok:false}; }
+  let order = false, dir = false;
+  strokes.forEach((s, i) => {
+    const m = ms[i], U = s.map(p => applyT(T, p));
+    const closed = Math.hypot(m[0][0]-m[m.length-1][0], m[0][1]-m[m.length-1][1]) < model.md*0.1;
+    const mid = U[Math.floor(U.length/2)], near = ms.map(mm => minDistTo(mid, mm)), best = near.indexOf(Math.min(...near));
+    if(best !== i && near[i] > model.md*0.08 && near[best] < near[i]*0.6) order = true;
+    if(closed){ if(signedArea(U) > 0) dir = true; return; }   // a circle must go counter-clockwise
+    const a = U[0], b = U[U.length-1], ma = m[0], mb = m[m.length-1];
+    const fwd = Math.hypot(a[0]-ma[0], a[1]-ma[1]) + Math.hypot(b[0]-mb[0], b[1]-mb[1]);
+    const rev = Math.hypot(a[0]-mb[0], a[1]-mb[1]) + Math.hypot(b[0]-ma[0], b[1]-ma[1]);
+    if(rev < fwd*0.6) dir = true;
+  });
+  if(order) notes.push('Check the stroke order. Tap Watch to see it.');
+  if(dir) notes.push('Check each stroke\'s direction: left to right, top to bottom, and circles go counter-clockwise.');
+  return {notes, ok: !order && !dir};
+}
+
+/* ===== SCREENS ===== */
+let screen = 'home', cur = null;
+const tileText = it => it.th;
+function home(){
+  screen = 'home';
+  const card = (k, sub, sample) => { const n = ITEMS[k].length, l = ITEMS[k].filter(i => status(i) === 'learned').length;
+    return `<button class="big" data-open="${k}"><span class="th">${esc(sample)}</span><b>${esc(SETS[k].title)}</b><small>${esc(sub)} · ${l} of ${n} learned</small><span class="bar"><i style="width:${Math.round(l/n*100)}%"></i></span></button>`; };
+  app.innerHTML = `<div class="fade"><h1><span>Korean Writing</span></h1>
+    <p class="sub">Practise writing Hangul with your finger or a stylus. Watch the stroke order, trace it, then write it from memory and the app checks your shape, stroke order and direction.</p>
+    ${card('letters', 'Each letter on its own square, with stroke order', 'ㄱ ㅏ ㅎ')}
+    ${card('words', 'Common words, including and, but, if, she', '그리고 그녀')}
+    ${card('phrases', 'Short everyday and K-drama phrases', '보고 싶어')}
+    <h2>Settings</h2>
+    <div class="tip" style="margin:0"><label class="toggle"><span>Read the Korean aloud after checking</span><input type="checkbox" id="spk" ${state.speak ? 'checked' : ''}></label></div>
+    <div class="row" style="margin-top:8px"><button class="ghost" id="cb">Copy backup code</button><button class="ghost" id="pb">Paste backup code</button></div><div id="bk"></div>
+    <p class="note">Works offline. Your progress stays on this device. Words use the Noto Sans KR font.</p></div>`;
+  app.querySelectorAll('[data-open]').forEach(b => b.onclick = () => list(b.dataset.open));
+  $('spk').onchange = e => { state.speak = e.target.checked; save(); };
+  $('cb').onclick = () => { const code = JSON.stringify({app:'korean-write', state}); const show = () => $('bk').innerHTML = `<textarea readonly>${esc(code)}</textarea>`;
+    if(navigator.clipboard) navigator.clipboard.writeText(code).then(() => toast('Backup code copied')).catch(show); else show(); };
+  $('pb').onclick = () => { $('bk').innerHTML = '<textarea id="bt" placeholder="Paste your backup code here"></textarea><button class="primary wide" id="bgo">Restore</button>';
+    $('bgo').onclick = () => { try{ const d = JSON.parse($('bt').value); const s = d.state || d; if(!s || !s.items) throw 0; state = Object.assign(fresh(), s); save(); toast('Restored'); home(); }catch(e){ toast('That code didn\'t work'); } }; };
+  window.scrollTo(0,0); $('stage').scrollTop = 0;
+}
+function list(k){
+  screen = 'list';
+  const its = ITEMS[k], next = its.findIndex(i => status(i) !== 'learned');
+  const groups = SETS[k].groups.map(([g]) => {
+    const arr = its.map((it, i) => ({it, i})).filter(x => x.it.group === g);
+    return `<h2>${esc(g)}</h2><div class="${k === 'letters' ? 'grid' : 'list'}">${arr.map(({it, i}) => k === 'letters'
+      ? `<button class="tile ${status(it)}" data-i="${i}" aria-label="${esc(it.rom)}"><span class="th">${esc(tileText(it))}</span><small>${esc(it.rom)}</small></button>`
+      : `<button class="tile ${status(it)}" data-i="${i}"><span class="th">${esc(it.th)}</span><small>${esc(it.en)}<br>${esc(it.rom)}</small></button>`).join('')}</div>`;
+  }).join('');
+  app.innerHTML = `<div class="fade"><div class="top"><button class="ghost small" id="back">Home</button><small>${esc(SETS[k].title)}</small></div>
+    <h1><span>${esc(SETS[k].title)}</span></h1>
+    <p class="sub">Tap any one to practise it. Green border: learned. Pink border: started.</p>
+    <button class="primary wide" id="go">${next < 0 ? 'Practise from the start' : 'Practise next: ' + esc(its[next].th)}</button>
+    ${groups}</div>`;
+  $('back').onclick = home;
+  $('go').onclick = () => practise(k, next < 0 ? 0 : next);
+  app.querySelectorAll('[data-i]').forEach(b => b.onclick = () => practise(k, +b.dataset.i));
+  window.scrollTo(0,0); $('stage').scrollTop = 0;
+}
+function practise(k, i, forceMode){
+  screen = 'practise';
+  const it = ITEMS[k][i], r = rec(it.id);
+  const mode = forceMode || (r && (r.tries || r.good) ? 'memory' : 'trace');
+  cur = {k, i, it, mode, strokes:[], done:false};
+  const isLetter = k === 'letters';
+  const n = isLetter && G[it.th] ? G[it.th].length : 0;
+  const tip = isLetter ? (TIPS[it.th] || `${n} stroke${n > 1 ? 's' : ''}. Top to bottom, left to right. Follow the numbers.`)
+    : 'Each syllable fills its own square. Inside each square: first consonant, then the vowel, then any bottom consonant. Top to bottom, left to right.';
+  app.innerHTML = `<div class="fade practise">
+    <div class="top"><button class="ghost small" id="back">${esc(SETS[k].title)}</button><small>${i+1} of ${ITEMS[k].length}</small>
+      <div class="row" style="flex:none"><button class="ghost small" id="prev" aria-label="Previous" ${i ? '' : 'disabled'}>‹</button><button class="ghost small" id="nextT" aria-label="Next" ${i < ITEMS[k].length-1 ? '' : 'disabled'}>›</button></div></div>
+    <div class="prompt">${isLetter
+      ? `<div class="q">${mode === 'trace' ? `<span class="th">${esc(it.th)}</span> · ` : ''}${esc(it.rom)}</div><div class="note">${esc(it.say)} · sounds like ${esc(it.en)}${r && r.learned ? '<span class="badge">Learned</span>' : ''}</div>`
+      : `<div class="q">${esc(it.en)}</div><div class="note">${esc(it.rom)}${mode === 'trace' ? ' · <span class="th" style="font-size:20px;color:var(--ink)">' + esc(it.th) + '</span>' : ''}${r && r.learned ? '<span class="badge">Learned</span>' : ''}</div>`}</div>
+    <div class="seg" role="group" aria-label="Mode"><button id="mT" class="${mode === 'trace' ? 'on' : ''}">Trace</button><button id="mM" class="${mode === 'memory' ? 'on' : ''}">From memory</button></div>
+    <div class="pad" id="pad"><canvas id="cv"></canvas></div>
+    <div class="tip">${esc(tip)}${isLetter ? ' <button class="ghost small" id="watch" style="margin-left:6px">Watch</button>' : ''}</div>
+    <div id="res"></div>
+    <div class="row" id="ctl"></div>
+  </div>`;
+  $('back').onclick = () => list(k);
+  $('prev').onclick = () => practise(k, i-1); $('nextT').onclick = () => practise(k, i+1);
+  $('mT').onclick = () => practise(k, i, 'trace'); $('mM').onclick = () => practise(k, i, 'memory');
+  if($('watch')) $('watch').onclick = watch;
+  setCtl(); setupPad(); window.scrollTo(0,0); $('stage').scrollTop = 0;
+}
+function setCtl(){ $('ctl').innerHTML = cur.done
+  ? '<button class="ghost" id="again">Try again</button><button class="primary" id="nxt">Next</button>'
+  : '<button class="ghost" id="undo">Undo</button><button class="ghost" id="clear">Clear</button><button class="primary" id="chk">Check</button>';
+  if(cur.done){ $('again').onclick = () => practise(cur.k, cur.i, cur.mode); $('nxt').onclick = () => { const n = cur.i + 1 < ITEMS[cur.k].length ? cur.i + 1 : 0; practise(cur.k, n); }; }
+  else { $('undo').onclick = () => { cur.strokes.pop(); redraw(); }; $('clear').onclick = () => { cur.strokes = []; redraw(); }; $('chk').onclick = doCheck; }
+}
+
+/* ===== WRITING PAD ===== */
+let cv, ctx, W, H, model = null, penSeen = false, anim = null;
+function setupPad(){
+  const pad = $('pad'), it = cur.it, isLetter = cur.k === 'letters';
+  W = pad.clientWidth;
+  const land = VW > VH && VW >= 600, room = Math.max(200, VH - 110);
+  H = land ? (isLetter ? Math.min(W, room) : Math.round(Math.min(W*0.5, room, 340))) : (isLetter ? Math.min(W, 380) : Math.round(Math.min(W*0.42, 220)));
+  pad.style.height = H + 'px';
+  cv = $('cv'); const dpr = window.devicePixelRatio || 1; cv.width = W*dpr; cv.height = H*dpr; ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  model = null; if(anim){ cancelAnimationFrame(anim); anim = null; } redraw();
+  if(isLetter){ model = buildLetter(it); redraw(); }
+  else { const ready = document.fonts && document.fonts.load ? document.fonts.load('64px "KR Write"', it.th).catch(()=>{}) : Promise.resolve(); const mine = cur; ready.then(() => { if(cur !== mine) return; model = buildWords(it); redraw(); }); }
+  let drawing = null;
+  const pos = e => { const r = cv.getBoundingClientRect();   // turned sideways: undo the turn
+    return document.documentElement.classList.contains('rot') ? [e.clientY - r.top, r.right - e.clientX] : [e.clientX - r.left, e.clientY - r.top]; };
+  cv.onpointerdown = e => { if(cur.done) return; if(anim){ cancelAnimationFrame(anim); anim = null; redraw(); } if(e.pointerType === 'pen') penSeen = true; if(penSeen && e.pointerType === 'touch') return;
+    e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(_){} drawing = e.pointerId; cur.strokes.push([pos(e)]); redraw(); };
+  cv.onpointermove = e => { if(drawing !== e.pointerId) return; e.preventDefault(); const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    const s = cur.strokes[cur.strokes.length-1]; evs.forEach(ev => s.push(pos(ev))); redraw(); };
+  const end = e => { if(drawing === e.pointerId) drawing = null; };
+  cv.onpointerup = end; cv.onpointercancel = end;
+}
+function buildLetter(it){   // a letter is built from its stroke paths, so order and direction can be checked
+  const side = H*0.74, x0 = (W - side)/2, y0 = (H - side)/2, toPx = ([x,y]) => [x0 + x/100*side, y0 + y/100*side];
+  const strokesPx = G[it.th].map(s => s.map(toPx));
+  const skel = densify(strokesPx, 1.5), bb = bboxOf(skel);
+  return {letter:true, fs: side, skel, bb, md: Math.max(bb.w, bb.h), strokesPx, cells:[{x:x0, y:y0, s:side}], stroke: Math.max(4, side*0.055)};
+}
+function buildWords(it){   // words: one square per syllable, like Korean squared writing paper
+  const chars = [...it.th];
+  let fs = H*0.62, cell = fs*1.12; const gap = () => cell*0.45;
+  let total = chars.reduce((t, c) => t + (c === ' ' ? gap() : cell), 0);
+  if(total > W*0.94){ const k = W*0.94/total; fs *= k; cell *= k; total *= k; }
+  let x = (W - total)/2; const cy = H/2, cells = [], places = [];
+  chars.forEach(c => { if(c === ' '){ x += gap(); return; } cells.push({x, y: cy - cell/2, s: cell}); places.push([c, x + cell/2]); x += cell; });
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.font = `${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000';
+  places.forEach(([ch, px]) => g.fillText(ch, px, cy + fs*0.04));
+  const data = g.getImageData(0,0,W,H).data, mask = new Uint8Array(W*H); for(let p = 0; p < W*H; p++) mask[p] = data[p*4+3] > 110 ? 1 : 0;
+  const ink = []; for(let yy = 0; yy < H; yy++) for(let xx = 0; xx < W; xx++) if(mask[yy*W+xx]) ink.push([xx,yy]);
+  const bb = bboxOf(ink.length ? ink : [[0,0],[1,1]]);
+  const pad = 2, X0 = Math.max(0, Math.floor(bb.x0) - pad), Y0 = Math.max(0, Math.floor(bb.y0) - pad), X1 = Math.min(W-1, Math.ceil(bb.x1) + pad), Y1 = Math.min(H-1, Math.ceil(bb.y1) + pad);
+  const sw = X1 - X0 + 1, sh = Y1 - Y0 + 1, sub = new Uint8Array(sw*sh);
+  for(let yy = 0; yy < sh; yy++) for(let xx = 0; xx < sw; xx++) sub[yy*sw+xx] = mask[(yy+Y0)*W + xx + X0];
+  const skel = thin(sub, sw, sh).map(([xx,yy]) => [xx + X0, yy + Y0]);
+  return {letter:false, fs, skel, bb, md: Math.max(bb.w, bb.h), cells, places, cy, stroke: Math.max(3, fs*0.07)};
+}
+function drawLetterModel(color, upto){   // upto: draw strokes up to this one (and part of the next) for the demo
+  const ms = model.strokesPx; ctx.strokeStyle = color; ctx.lineWidth = model.stroke*1.3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ms.forEach((s, i) => { if(upto != null && i > Math.floor(upto)) return;
+    const n = upto != null && i === Math.floor(upto) ? Math.max(2, Math.ceil(s.length*(upto - i))) : s.length;
+    ctx.beginPath(); s.slice(0, n).forEach((p, j) => j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); });
+}
+function drawNumbers(){
+  ctx.font = `600 ${Math.max(12, model.fs*0.06)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const r = Math.max(9, model.fs*0.04), placed = [];
+  model.strokesPx.forEach((s, i) => { let [x, y] = s[0];
+    if(placed.some(([px, py]) => Math.hypot(px-x, py-y) < r*2)){   // two strokes start in the same place: move the later number a little way along its own stroke
+      const e = s[1] || s[s.length-1], d = Math.hypot(e[0]-x, e[1]-y) || 1, k = Math.min(r*2.3, d*0.6); x += (e[0]-x)/d*k; y += (e[1]-y)/d*k; }
+    placed.push([x, y]); ctx.fillStyle = '#e5197a'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(String(i+1), x, y + 0.5); });
+}
+function redraw(){
+  if(!ctx) return; ctx.clearRect(0,0,W,H);
+  if(model){   // squares with dashed centre lines
+    model.cells.forEach(c => { ctx.strokeStyle = '#d6d6d6'; ctx.lineWidth = 1.5; ctx.setLineDash([]); ctx.strokeRect(c.x, c.y, c.s, c.s);
+      ctx.strokeStyle = '#ececec'; ctx.lineWidth = 1; ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(c.x + c.s/2, c.y); ctx.lineTo(c.x + c.s/2, c.y + c.s); ctx.moveTo(c.x, c.y + c.s/2); ctx.lineTo(c.x + c.s, c.y + c.s/2); ctx.stroke(); });
+    ctx.setLineDash([]);
+    const showModel = (cur.mode === 'trace' && !cur.done) ? '#dcdcdc' : cur.done ? 'rgba(229,25,122,0.25)' : null;
+    if(showModel){
+      if(model.letter){ drawLetterModel(showModel); }
+      else { ctx.font = `${model.fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = showModel; model.places.forEach(([ch, px]) => ctx.fillText(ch, px, model.cy + model.fs*0.04)); }
+    }
+    if(model.letter && (cur.mode === 'trace' || cur.done) && !anim) drawNumbers();
+  }
+  ctx.strokeStyle = '#111'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = model ? model.stroke : 6;
+  cur.strokes.forEach(s => { ctx.beginPath(); s.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); if(s.length === 1) ctx.lineTo(s[0][0]+0.1, s[0][1]); ctx.stroke(); });
+}
+function watch(){   // calm stroke-order demo
+  if(!model || !model.letter) return; if(anim) cancelAnimationFrame(anim);
+  const n = model.strokesPx.length, per = 750, t0 = performance.now(); cur.strokes = []; cur.done = false; $('res').innerHTML = ''; setCtl();
+  const step = now => { if(!model || !model.letter){ anim = null; return; } const u = Math.min(n, (now - t0)/per); redraw(); drawLetterModel('#111', Math.min(u, n - 0.0001));
+    const i = Math.min(n-1, Math.floor(u)); const [x, y] = model.strokesPx[i][0]; ctx.fillStyle = '#e5197a'; ctx.beginPath(); ctx.arc(x, y, Math.max(9, model.fs*0.04), 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.max(12, model.fs*0.06)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i+1), x, y + 0.5);
+    if(u < n) anim = requestAnimationFrame(step); else { anim = null; setTimeout(() => { if(!anim) redraw(); }, 900); } };
+  anim = requestAnimationFrame(step);
+}
+function doCheck(){
+  if(!model){ toast('One moment, the model is loading'); return; }
+  if(!cur.strokes.length){ toast('Write it in the box first'); return; }
+  const r = check(cur.strokes, model);
+  if(!r){ toast('Write a little bigger, then check'); return; }
+  const it = cur.it, rr = ensure(it.id);
+  let res = r.score >= GREEN ? 'green' : r.score >= YELLOW ? 'yellow' : 'red';
+  const notes = [];
+  if(model.letter){ const sn = strokeNotes(cur.strokes, model, r.T); notes.push(...sn.notes); if(!sn.ok && res === 'green') res = 'yellow'; }
+  if(res !== 'green' && r.R < r.P - 0.1) notes.push('Part of it is missing. Compare with the pink model.');
+  if(res !== 'green' && r.P < r.R - 0.1) notes.push('Some extra lines. Compare with the pink model.');
+  const wasLearned = rr.learned; rr.tries++;
+  if(cur.mode === 'memory'){ if(res === 'green'){ rr.good++; if(rr.good >= TO_LEARN) rr.learned = true; } else if(res === 'red') rr.wrong++; }
+  save();
+  cur.done = true; redraw();
+  const title = {green:'Looks right!', yellow:'Close', red:'Not quite yet'}[res];
+  $('res').innerHTML = `<div class="fb ${res} fade"><div class="top"><h3>${title}</h3><button class="speak" id="say" aria-label="Hear it">${SPK}</button></div>
+    <div class="note">Shape match ${Math.round(r.score*100)}% · <span class="th" style="font-size:20px;color:var(--ink)">${esc(it.th)}</span> ${esc(it.rom)}</div>
+    ${notes.length ? `<ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    ${cur.mode === 'trace' ? '<p class="note" style="margin:6px 0 0">Traced attempts don\'t count. Switch to From memory when you\'re ready.</p>' : ''}
+    ${!wasLearned && rr.learned ? '<p style="margin:6px 0 0"><span class="badge" style="margin:0">Learned</span></p>' : ''}</div>`;
+  $('say').onclick = () => speak(it.say);
+  if(state.speak) speak(it.say);
+  setCtl();
+}
+
+/* ===== START ===== */
+if(/[?&]test\b/.test(location.search)) window.__kw = {check, strokeNotes, ITEMS, practise, get model(){ return model; }, get cur(){ return cur; }, G, doCheck};
+home();
+dbGet().then(s => { if(s && s.items && (s.savedAt||0) > (state.savedAt||0)){ state = Object.assign(fresh(), s); try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} if(screen === 'home') home(); } else if(state.savedAt) dbSet(JSON.parse(JSON.stringify(state))); });
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if(screen === 'practise' && !cur.strokes.length) setupPad(); }, 250); });
+if('serviceWorker' in navigator && location.protocol === 'https:'){ try{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} }
+}
+</script>
+</body>
+</html>
